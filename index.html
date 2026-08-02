@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<!--
+  index.html — Career Oracle (Step 3 of the build)
+  A single file: all HTML structure, CSS theme, the Rahi companion, and the JS.
+  JS order (as specified): translation object TXT first, then screen navigation,
+  then the fetch() calls to the Flask backend last (with an offline mirror so the
+  UI still runs if the backend isn't started — handy for a quick demo).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Career Oracle</title>
+
+<!-- Favicon: the same compass mark used as the logo -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='none' stroke='%232F5233' stroke-width='3'/%3E%3Cpolygon points='24,9 29,24 24,20 19,24' fill='%23fff'/%3E%3Cpolygon points='24,39 19,24 24,28 29,24' fill='%23B98A2E'/%3E%3C/svg%3E" />
+
+<!-- Fonts: Fraunces (display serif), Inter (UI), Noto Nastaliq Urdu (Urdu) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<style>
+/* ---------- Section 1: theme tokens (use exactly these) ---------- */
+:root{
+  --cream:#FAF7F1;
+  --forest:#2F5233;
+  --forest-dark:#1D3A21;
+  --gold:#B98A2E;
+  --gold-soft:#F3E6C8;
+  --ink:#23291F;
+  --ink-soft:#6B6558;
+  --white:#FFFFFF;
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Inter',system-ui,sans-serif;
+  --urdu:'Noto Nastaliq Urdu',serif;
+  --r-sm:12px; --r-md:16px; --r-lg:20px;
+  --shadow-sm:0 2px 8px rgba(29,58,33,.06);
+  --shadow-md:0 8px 28px rgba(29,58,33,.10);
+  --shadow-lg:0 18px 50px rgba(29,58,33,.16);
+}
+/* ---- Theme presets: swap the accent pair + surface via data-theme on <body> ---- */
+body[data-theme="midnight"]{
+  --cream:#F3F5FA; --forest:#2C3E70; --forest-dark:#1B2647; --gold:#C98A3E; --gold-soft:#EDE3D2;
+  --shadow-sm:0 2px 8px rgba(27,38,71,.08); --shadow-md:0 8px 28px rgba(27,38,71,.12); --shadow-lg:0 18px 50px rgba(27,38,71,.2);
+}
+body[data-theme="rosegold"]{
+  --cream:#FBF4F1; --forest:#7A3B4E; --forest-dark:#4E2130; --gold:#C9995B; --gold-soft:#F3E0CE;
+  --shadow-sm:0 2px 8px rgba(78,33,48,.08); --shadow-md:0 8px 28px rgba(78,33,48,.12); --shadow-lg:0 18px 50px rgba(78,33,48,.2);
+}
+body[data-theme="ocean"]{
+  --cream:#F1F7F6; --forest:#1F5E5A; --forest-dark:#123B38; --gold:#3E9C8F; --gold-soft:#D9EEE9;
+  --shadow-sm:0 2px 8px rgba(18,59,56,.08); --shadow-md:0 8px 28px rgba(18,59,56,.12); --shadow-lg:0 18px 50px rgba(18,59,56,.2);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  color:var(--ink);
+  background:var(--cream);
+  -webkit-font-smoothing:antialiased;
+  overflow:auto;
+  transition:background .3s ease;
+}
+/* Urdu mode: RTL + Nastaliq for headings & Urdu-flagged text */
+body[dir="rtl"]{direction:rtl;}
+body[dir="rtl"] .u-serif,
+body[dir="rtl"] h1,body[dir="rtl"] h2,body[dir="rtl"] h3{font-family:var(--urdu);line-height:2.1;}
+body[dir="rtl"] .brand-tag,body[dir="rtl"] .lead,body[dir="rtl"] p,body[dir="rtl"] button,
+body[dir="rtl"] label,body[dir="rtl"] .opt-text,body[dir="rtl"] .bubble{font-family:var(--urdu);line-height:2.05;}
+
+/* ---------- App shell: split panel ---------- */
+.app{display:flex;min-height:100vh;width:100vw;}
+/* Left brand panel (dark forest) */
+.brand{
+  flex:0 0 40%;
+  background:linear-gradient(160deg,var(--forest) 0%,var(--forest-dark) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='0.09' stroke-width='1.4'%3E%3Ccircle cx='400' cy='110' r='50'/%3E%3Ccircle cx='400' cy='110' r='95'/%3E%3Ccircle cx='400' cy='110' r='140'/%3E%3Ccircle cx='400' cy='110' r='185'/%3E%3Cpath d='M20 420c75-35 110-110 85-195S30 75 100 25'/%3E%3Cpath d='M20 470c115-35 165-135 125-245S65 45 155 -20'/%3E%3C/g%3E%3Cg fill='%23B98A2E' fill-opacity='0.22'%3E%3Cpath d='M90 300l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Cpath d='M430 380l4 11 11 4-11 4-4 11-4-11-11-4 11-4z'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat,repeat;
+  background-blend-mode:normal,soft-light;
+  color:#EAF1E6;
+  padding:52px 52px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+.brand::after{ /* subtle compass ring watermark */
+  content:"";position:absolute;right:-120px;bottom:-120px;width:360px;height:360px;
+  border:2px solid rgba(185,138,46,.18);border-radius:50%;
+}
+.brand::before{
+  content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;
+  border:2px solid rgba(255,255,255,.08);border-radius:50%;
+}
+.brand-top{display:flex;align-items:center;gap:12px;z-index:1;}
+.logo-mark{width:58px;height:58px;flex:none;}
+.brand-name{font-family:var(--serif);font-weight:600;font-size:1.5rem;letter-spacing:.3px;}
+.brand-mid{z-index:1;}
+.brand-mid h1{font-family:var(--serif);font-weight:600;font-size:2.7rem;line-height:1.14;margin-bottom:18px;}
+.brand-tag{font-size:1.08rem;color:#CFE0C9;max-width:36ch;line-height:1.75;}
+.brand-foot{font-size:.84rem;color:#9FBaA0;z-index:1;}
+
+/* Right content panel */
+.content{
+  flex:1;position:relative;background:var(--cream);
+  background-image:
+    radial-gradient(circle at 88% 4%, rgba(185,138,46,.16) 0%, transparent 40%),
+    radial-gradient(circle at -5% 95%, rgba(47,82,51,.10) 0%, transparent 45%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cg fill='none' stroke='%232F5233' stroke-opacity='0.11' stroke-width='1.4'%3E%3Ccircle cx='60' cy='460' r='45'/%3E%3Ccircle cx='60' cy='460' r='85'/%3E%3Ccircle cx='60' cy='460' r='125'/%3E%3Ccircle cx='60' cy='460' r='165'/%3E%3Cpath d='M300 30c70 15 105 70 95 145s-75 110-150 100'/%3E%3Cpath d='M300 30c105 10 160 95 140 195s-125 135-225 100'/%3E%3Cpath d='M300 30c135 5 210 115 185 235'/%3E%3C/g%3E%3Cg fill='%23B98A2E' fill-opacity='0.16'%3E%3Cpath d='M460 60l5 14 14 5-14 5-5 14-5-14-14-5 14-5z'/%3E%3Cpath d='M120 130l3.5 9 9 3.5-9 3.5-3.5 9-3.5-9-9-3.5 9-3.5z'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat,no-repeat,repeat;
+  background-position:top right, bottom left, 0 0;
+  background-size:auto, auto, 520px 520px;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ---------- Sidebar navigation (logged-in app shell) ---------- */
+.sidenav{
+  display:none;flex:0 0 264px;background:linear-gradient(175deg,var(--forest) 0%,var(--forest-dark) 100%);
+  color:#EAF1E6;flex-direction:column;padding:28px 18px;position:relative;overflow:hidden;z-index:2;
+}
+.sidenav.active{display:flex;}
+.sidenav::after{content:"";position:absolute;left:-90px;bottom:-90px;width:260px;height:260px;border:2px solid rgba(255,255,255,.05);border-radius:50%;pointer-events:none;}
+.sn-top{display:flex;align-items:center;gap:10px;padding:4px 10px 22px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:18px;}
+.sn-top .logo-mark{width:34px;height:34px;flex:none;}
+.sn-brand{font-family:var(--serif);font-weight:600;font-size:1.12rem;letter-spacing:.2px;color:#fff;}
+.sn-links{display:flex;flex-direction:column;gap:3px;flex:1;position:relative;z-index:1;}
+.sn-link{
+  display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;border:none;background:none;
+  color:#D9E4D4;font-family:var(--sans);font-weight:600;font-size:.92rem;cursor:pointer;text-align:start;
+  transition:background .15s ease,color .15s ease;width:100%;
+}
+body[dir="rtl"] .sn-link{font-family:var(--urdu);font-size:.98rem;}
+.sn-link svg{width:18px;height:18px;flex:none;}
+.sn-link:hover{background:rgba(255,255,255,.08);color:#fff;}
+.sn-link.active{background:var(--gold);color:#3a2b09;}
+.sn-link.active svg{color:#3a2b09;}
+.sn-divider{height:1px;background:rgba(255,255,255,.12);margin:14px 4px;}
+.sn-bottom{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;}
+.sn-row{display:flex;align-items:center;gap:8px;}
+.sn-icon-btn{
+  width:36px;height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+  color:#EAF1E6;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;flex:none;
+  transition:background .15s ease;
+}
+.sn-icon-btn:hover{background:rgba(255,255,255,.14);}
+.sn-icon-btn svg{width:17px;height:17px;}
+.sn-acct{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);cursor:pointer;
+}
+.sn-acct:hover{background:rgba(255,255,255,.12);}
+.sn-avatar{width:32px;height:32px;border-radius:50%;background:var(--gold);color:#3a2b09;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex:none;}
+.sn-acct-info{overflow:hidden;flex:1;}
+.sn-acct-name{font-size:.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sn-acct-id{font-size:.72rem;color:#B7CBB1;letter-spacing:.5px;}
+.sn-logout{width:34px;height:34px;border-radius:9px;border:none;background:none;color:#D9E4D4;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;transition:background .15s ease,color .15s ease;}
+.sn-logout:hover{background:rgba(220,90,60,.22);color:#ffd7cc;}
+.sn-logout svg{width:16px;height:16px;}
+.theme-row-menu{position:relative;}
+.sn-theme-pop{
+  position:absolute;bottom:44px;left:0;background:var(--white);border:1px solid #E7E0D2;border-radius:var(--r-md);
+  box-shadow:var(--shadow-lg);padding:10px;display:none;gap:8px;z-index:80;
+}
+.sn-theme-pop.open{display:flex;}
+/* Mobile top bar (mirrors sidenav on small screens) */
+.mobile-topbar{display:none;}
+
+.topbar{
+  display:flex;justify-content:flex-end;align-items:center;
+  padding:22px 34px 0;flex:none;
+}
+.lang-toggle{
+  display:inline-flex;align-items:center;gap:8px;background:var(--white);
+  border:1px solid #E7E0D2;border-radius:999px;padding:7px 12px;cursor:pointer;
+  font-size:.86rem;font-weight:600;color:var(--forest);box-shadow:var(--shadow-sm);
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+.lang-toggle:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+.lang-toggle .globe{font-size:1rem;}
+.lang-toggle .active-lang{color:var(--gold);}
+
+/* Theme switcher */
+.topbar-actions{display:flex;align-items:center;gap:10px;position:relative;}
+.theme-btn{
+  width:38px;height:38px;border-radius:50%;border:1px solid #E7E0D2;background:var(--white);
+  cursor:pointer;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;
+  transition:transform .15s ease,box-shadow .15s ease;flex:none;
+}
+.theme-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+.theme-btn .swatch{width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--forest) 0 50%, var(--gold) 50% 100%);}
+.theme-menu{
+  position:absolute;top:48px;right:0;background:var(--white);border:1px solid #E7E0D2;border-radius:var(--r-md);
+  box-shadow:var(--shadow-lg);padding:10px;display:none;gap:8px;z-index:80;min-width:198px;
+}
+body[dir="rtl"] .theme-menu{right:auto;left:0;}
+.theme-menu.open{display:flex;flex-wrap:wrap;}
+.theme-opt{
+  width:40px;height:40px;border-radius:50%;cursor:pointer;border:2px solid transparent;
+  display:flex;align-items:center;justify-content:center;transition:transform .15s ease,border-color .15s ease;
+}
+.theme-opt:hover{transform:scale(1.08);}
+.theme-opt.active{border-color:var(--ink);}
+.theme-opt i{width:100%;height:100%;border-radius:50%;display:block;}
+.theme-opt.t-forest i{background:conic-gradient(#2F5233 0 50%,#B98A2E 50% 100%);}
+.theme-opt.t-midnight i{background:conic-gradient(#2C3E70 0 50%,#C98A3E 50% 100%);}
+.theme-opt.t-rosegold i{background:conic-gradient(#7A3B4E 0 50%,#C9995B 50% 100%);}
+.theme-opt.t-ocean i{background:conic-gradient(#1F5E5A 0 50%,#3E9C8F 50% 100%);}
+
+/* Account chip + dropdown menu (shown once logged in) */
+.acct-btn{
+  display:flex;align-items:center;gap:9px;background:var(--white);border:1px solid #E7E0D2;
+  border-radius:999px;padding:6px 14px 6px 6px;cursor:pointer;box-shadow:var(--shadow-sm);
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+body[dir="rtl"] .acct-btn{padding:6px 6px 6px 14px;}
+.acct-btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+.acct-avatar{width:28px;height:28px;border-radius:50%;background:var(--forest);color:#fff;font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center;flex:none;font-family:var(--sans);}
+.acct-name{font-size:.86rem;font-weight:600;color:var(--ink);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.acct-menu{
+  position:absolute;top:48px;right:0;background:var(--white);border:1px solid #E7E0D2;border-radius:var(--r-md);
+  box-shadow:var(--shadow-lg);padding:8px;display:none;flex-direction:column;min-width:190px;z-index:80;
+}
+body[dir="rtl"] .acct-menu{right:auto;left:0;}
+.acct-menu.open{display:flex;}
+.acct-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;
+  font-size:.9rem;font-weight:600;color:var(--ink);background:none;border:none;width:100%;text-align:start;font-family:var(--sans);
+}
+body[dir="rtl"] .acct-item{font-family:var(--urdu);}
+.acct-item:hover{background:var(--gold-soft);}
+.acct-item.danger{color:#a3341f;}
+.acct-item.danger:hover{background:#FBEDE9;}
+
+/* Copy-to-clipboard */
+.copy-row{display:flex;align-items:center;justify-content:center;gap:10px;}
+.copy-btn{
+  flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--forest);color:#fff;
+  border:none;border-radius:999px;padding:9px 16px;font-size:.82rem;font-weight:700;cursor:pointer;
+  font-family:var(--sans);transition:transform .15s ease,background .2s ease;
+}
+.copy-btn:hover{background:var(--forest-dark);transform:translateY(-1px);}
+.copy-btn.copied{background:var(--gold);color:#3a2b09;}
+.copy-btn svg{width:15px;height:15px;}
+.id-inline-copy{display:inline-flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;color:var(--forest);padding:2px 6px;border-radius:6px;transition:color .2s ease;}
+.id-inline-copy:hover{background:var(--gold-soft);}
+.id-inline-copy.copied{color:var(--gold);}
+.id-inline-copy svg{width:14px;height:14px;}
+
+/* Hero feature list (splash) */
+.feature-list{display:flex;flex-direction:column;gap:14px;margin:22px 0 30px;}
+.feature-item{display:flex;align-items:flex-start;gap:13px;}
+.feature-ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--gold-soft);display:flex;align-items:center;justify-content:center;color:var(--forest-dark);}
+.feature-ic svg{width:18px;height:18px;}
+.feature-txt{font-size:.94rem;color:var(--ink-soft);line-height:1.55;padding-top:6px;}
+.feature-txt b{color:var(--ink);font-weight:600;}
+
+/* Stat chips (dashboard) */
+.stat-row{display:flex;gap:10px;margin:16px 0 22px;flex-wrap:wrap;}
+.stat-chip{flex:1;min-width:120px;background:var(--white);border:1.5px solid #E7E0D2;border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow-sm);}
+.stat-chip .stat-val{font-family:var(--serif);font-weight:700;font-size:1.5rem;color:var(--forest-dark);}
+.stat-chip .stat-lbl{font-size:.76rem;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-top:2px;}
+
+/* Career Explorer grid */
+.careers-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+.career-card{
+  background:var(--white);border:1.5px solid #E7E0D2;border-radius:var(--r-lg);padding:20px;
+  box-shadow:var(--shadow-sm);cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  display:flex;flex-direction:column;gap:10px;
+}
+.career-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--gold);}
+.career-card .cc-top{display:flex;align-items:center;gap:12px;}
+.career-card .cc-ic{width:42px;height:42px;border-radius:11px;background:var(--gold-soft);color:var(--forest-dark);display:flex;align-items:center;justify-content:center;flex:none;}
+.career-card .cc-ic svg{width:22px;height:22px;}
+.career-card .cc-cat{font-size:.72rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;}
+.career-card .cc-name{font-family:var(--serif);font-weight:600;font-size:1.15rem;color:var(--forest-dark);}
+.career-card .cc-edu{font-size:.85rem;color:var(--ink-soft);line-height:1.5;}
+.career-card .cc-skills{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;}
+.career-card .cc-explore{margin-top:auto;font-size:.82rem;font-weight:700;color:var(--forest);display:flex;align-items:center;gap:5px;}
+.career-card .cc-explore svg{width:14px;height:14px;}
+
+/* Progress timeline */
+.progress-timeline{display:flex;flex-direction:column;}
+.tl-item{position:relative;padding:0 0 26px 30px;border-left:2px solid #E7E0D2;}
+.tl-item:last-child{border-left-color:transparent;padding-bottom:0;}
+.tl-dot{position:absolute;left:-7px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid var(--white);box-shadow:0 0 0 2px var(--gold);}
+.tl-item:first-child .tl-dot{background:var(--forest);box-shadow:0 0 0 2px var(--forest);}
+body[dir="rtl"] .tl-item{border-left:none;border-right:2px solid #E7E0D2;padding:0 30px 26px 0;}
+body[dir="rtl"] .tl-dot{left:auto;right:-7px;}
+.tl-card{background:var(--white);border:1.5px solid #E7E0D2;border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow-sm);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.tl-when{font-size:.76rem;color:var(--ink-soft);font-weight:600;margin-bottom:3px;}
+.tl-career{font-family:var(--serif);font-weight:600;color:var(--forest-dark);font-size:1.05rem;}
+.tl-level{font-size:.8rem;color:var(--ink-soft);margin-top:2px;}
+.tl-match{font-family:var(--serif);font-weight:700;font-size:1.3rem;color:var(--gold);flex:none;}
+.tl-empty{text-align:center;padding:40px 20px;color:var(--ink-soft);}
+
+.stage{flex:1;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:28px 44px 48px;}
+.panel{width:100%;max-width:680px;animation:fade .4s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- Screen visibility ---------- */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ---------- Shared UI ---------- */
+h2.title{font-family:var(--serif);font-weight:600;font-size:2.3rem;color:var(--forest-dark);margin-bottom:10px;line-height:1.18;}
+.lead{color:var(--ink-soft);font-size:1.05rem;line-height:1.65;margin-bottom:28px;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:var(--r-md);padding:14px 22px;font-family:var(--sans);
+  font-weight:600;font-size:1rem;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease,background .2s ease;
+  width:100%;
+}
+.btn-primary{background:var(--forest);color:#fff;box-shadow:var(--shadow-sm);}
+.btn-primary:hover{background:var(--forest-dark);transform:translateY(-1px);box-shadow:var(--shadow-md);}
+.btn-ghost{background:transparent;color:var(--forest);border:1.5px solid #D8CFBD;}
+.btn-ghost:hover{background:var(--gold-soft);border-color:var(--gold);}
+.btn-gold{background:var(--gold);color:#3a2b09;}
+.btn-gold:hover{filter:brightness(1.05);transform:translateY(-1px);}
+.btn-row{display:flex;flex-direction:column;gap:12px;margin-top:8px;}
+
+.field{margin-bottom:16px;}
+.field label{display:block;font-weight:600;font-size:.9rem;color:var(--ink);margin-bottom:7px;}
+.field input,.field select{
+  width:100%;padding:13px 14px;border:1.5px solid #E2DACb;border-radius:var(--r-sm);
+  font-family:var(--sans);font-size:.98rem;color:var(--ink);background:var(--white);
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(47,82,51,.12);}
+body[dir="rtl"] .field input,body[dir="rtl"] .field select{font-family:var(--urdu);}
+.err{color:#a3341f;font-size:.85rem;margin-top:8px;min-height:1em;}
+
+/* Tabs (signup / login) */
+.tabs{display:flex;gap:6px;background:#EFE9Dc;padding:5px;border-radius:var(--r-md);margin-bottom:24px;}
+.tab{flex:1;text-align:center;padding:11px;border-radius:var(--r-sm);font-weight:600;font-size:.95rem;color:var(--ink-soft);cursor:pointer;transition:all .18s ease;}
+.tab.active{background:var(--white);color:var(--forest);box-shadow:var(--shadow-sm);}
+
+/* ID card */
+.id-card{
+  background:var(--gold-soft);border:1.5px solid #E7D3A2;border-radius:var(--r-lg);
+  padding:26px;text-align:center;margin:20px 0;box-shadow:var(--shadow-sm);
+}
+.id-card .id-label{font-size:.85rem;color:#8a6d29;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+.id-value{font-family:var(--serif);font-weight:700;font-size:2.6rem;color:var(--forest-dark);letter-spacing:4px;margin:8px 0;}
+.id-note{background:#fff;border-radius:var(--r-sm);padding:12px 14px;font-size:.9rem;color:var(--ink-soft);margin-top:12px;line-height:1.5;}
+
+/* progress */
+.progress-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;}
+.level-pill{font-size:.78rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);}
+.q-count{font-size:.85rem;color:var(--ink-soft);font-weight:600;}
+.bar{height:8px;background:#EAE3D4;border-radius:99px;overflow:hidden;margin-bottom:26px;}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--forest),var(--gold));border-radius:99px;transition:width .4s ease;}
+.q-text{font-family:var(--serif);font-weight:500;font-size:1.5rem;color:var(--forest-dark);line-height:1.35;margin-bottom:24px;}
+
+/* option cards */
+.opts{display:grid;gap:16px;}
+.opt{
+  display:flex;align-items:center;gap:16px;text-align:start;width:100%;position:relative;
+  background:var(--white);border:2px solid #E7E0D2;border-radius:var(--r-md);
+  padding:20px 22px;cursor:pointer;transition:all .16s ease;box-shadow:var(--shadow-sm);
+}
+.opt:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+.opt:disabled{cursor:default;}
+.opt .ic{
+  flex:none;width:52px;height:52px;border-radius:14px;background:var(--gold-soft);
+  display:flex;align-items:center;justify-content:center;color:var(--forest-dark);
+  transition:all .16s ease;
+}
+.opt .ic svg{width:26px;height:26px;}
+.opt-text{font-size:1.06rem;font-weight:600;color:var(--ink);line-height:1.4;}
+.opt .check{
+  flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #D8CFBD;
+  margin-inline-start:auto;transition:all .16s ease;
+}
+.opt .check svg{width:100%;height:100%;padding:4px;box-sizing:border-box;color:#fff;opacity:0;transform:scale(.5);transition:all .16s ease;}
+.opt.selected{border-color:var(--forest);background:var(--gold-soft);box-shadow:var(--shadow-md);transform:translateY(-2px);}
+.opt.selected .ic{background:var(--forest);color:#fff;}
+.opt.selected .check{background:var(--forest);border-color:var(--forest);}
+.opt.selected .check svg{opacity:1;transform:scale(1);}
+.opt.dimmed{opacity:.45;}
+
+/* preview / dashboard cards */
+.match-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.top-card{
+  background:linear-gradient(150deg,#fff, #FBF6EA);border:1.5px solid #EAD9AE;
+  border-radius:var(--r-lg);padding:24px;box-shadow:var(--shadow-md);margin-bottom:14px;
+}
+.top-card .cat{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gold);}
+.top-card .career{font-family:var(--serif);font-weight:600;font-size:1.75rem;color:var(--forest-dark);margin:2px 0 4px;}
+.match-badge{background:var(--forest);color:#fff;border-radius:99px;padding:6px 14px;font-weight:700;font-size:1rem;flex:none;}
+.meta{margin-top:14px;font-size:.92rem;color:var(--ink-soft);line-height:1.6;}
+.meta b{color:var(--ink);}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.chip{background:var(--gold-soft);color:#7d6320;border-radius:99px;padding:5px 12px;font-size:.82rem;font-weight:600;}
+.alt-card{
+  background:var(--white);border:1.5px solid #E7E0D2;border-radius:var(--r-md);
+  padding:16px 18px;box-shadow:var(--shadow-sm);margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.alt-card .career{font-family:var(--serif);font-weight:600;font-size:1.15rem;color:var(--forest-dark);}
+.alt-card .alt-match{color:var(--gold);font-weight:700;}
+.saved-note{background:var(--gold-soft);border-radius:var(--r-sm);padding:12px 14px;font-size:.88rem;color:#7d6320;margin:16px 0;text-align:center;font-weight:600;}
+.greeting{font-family:var(--sans);font-weight:600;font-size:1rem;color:var(--gold);margin-bottom:2px;}
+.btn-danger{background:#fff;color:#a3341f;border:1.5px solid #E7B7AC;}
+.btn-danger:hover{background:#FBEDE9;border-color:#a3341f;}
+.hist-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--white);border:1.5px solid #E7E0D2;border-radius:var(--r-sm);padding:12px 15px;margin-bottom:9px;box-shadow:var(--shadow-sm);}
+.hist-item .h-main{font-family:var(--serif);font-weight:600;color:var(--forest-dark);font-size:1.02rem;}
+.hist-item .h-sub{font-size:.8rem;color:var(--ink-soft);margin-top:2px;}
+.hist-item .h-match{background:var(--forest);color:#fff;border-radius:99px;padding:4px 11px;font-weight:700;font-size:.85rem;flex:none;}
+.hist-empty{color:var(--ink-soft);font-size:.92rem;padding:6px 0;}
+
+/* Explore screen: back link, university & scholarship cards */
+.back-link{display:inline-flex;align-items:center;gap:6px;background:none;border:none;cursor:pointer;
+  color:var(--ink-soft);font-family:var(--sans);font-weight:600;font-size:.88rem;padding:0;margin-bottom:16px;}
+.back-link:hover{color:var(--forest);}
+.back-link svg{width:16px;height:16px;}
+body[dir="rtl"] .back-link svg{transform:scaleX(-1);}
+.uni-item{display:flex;align-items:center;gap:13px;background:var(--white);border:1.5px solid #E7E0D2;
+  border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+.uni-ic{flex:none;width:38px;height:38px;border-radius:10px;background:var(--gold-soft);color:var(--forest-dark);
+  display:flex;align-items:center;justify-content:center;}
+.uni-ic svg{width:20px;height:20px;}
+.uni-name{font-weight:600;color:var(--ink);font-size:.98rem;line-height:1.35;}
+.uni-place{font-size:.82rem;color:var(--ink-soft);margin-top:1px;}
+.schol-item{background:var(--white);border:1.5px solid #E7E0D2;border-left:4px solid var(--gold);
+  border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+body[dir="rtl"] .schol-item{border-left:1.5px solid #E7E0D2;border-right:4px solid var(--gold);}
+.schol-name{font-weight:700;color:var(--forest-dark);font-size:.98rem;}
+.schol-note{font-size:.85rem;color:var(--ink-soft);margin-top:3px;line-height:1.5;}
+.explore-disclaimer{font-size:.8rem;color:var(--ink-soft);margin-top:22px;line-height:1.55;
+  border-top:1px solid #ECE5D6;padding-top:16px;}
+
+/* settings rows */
+.info-row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #ECE5D6;font-size:.96rem;}
+.info-row .k{color:var(--ink-soft);}
+.info-row .v{font-weight:600;color:var(--ink);}
+.divider{height:1px;background:#ECE5D6;margin:22px 0;}
+.section-h{font-family:var(--serif);font-weight:600;font-size:1.15rem;color:var(--forest-dark);margin-bottom:12px;}
+
+/* Empty dashboard state (no assessment completed yet) */
+.empty-state{
+  background:linear-gradient(150deg,#fff,#FBF6EA);border:1.5px dashed #E7D3A2;border-radius:var(--r-lg);
+  padding:40px 28px;text-align:center;box-shadow:var(--shadow-sm);margin-bottom:14px;
+}
+.empty-ic{width:52px;height:52px;border-radius:50%;background:var(--gold-soft);color:var(--forest-dark);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.empty-ic svg{width:26px;height:26px;}
+.empty-title{font-family:var(--serif);font-weight:600;font-size:1.3rem;color:var(--forest-dark);margin-bottom:6px;}
+.empty-sub{font-size:.92rem;color:var(--ink-soft);max-width:38ch;margin:0 auto;line-height:1.55;}
+
+/* ---------- Section 3: Rahi the companion ---------- */
+#rahi-wrap{position:fixed;bottom:22px;right:22px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+body[dir="rtl"] #rahi-wrap{right:auto;left:22px;align-items:flex-start;}
+.bubble{
+  max-width:250px;background:var(--white);border:1.5px solid #E7E0D2;border-radius:16px;
+  padding:12px 15px;font-size:.9rem;line-height:1.5;color:var(--ink);box-shadow:var(--shadow-md);
+  position:relative;animation:fade .35s ease;
+}
+.bubble::after{content:"";position:absolute;bottom:-8px;right:26px;width:14px;height:14px;background:var(--white);border-right:1.5px solid #E7E0D2;border-bottom:1.5px solid #E7E0D2;transform:rotate(45deg);}
+body[dir="rtl"] .bubble::after{right:auto;left:26px;}
+.bubble.hidden{display:none;}
+#rahi{
+  width:64px;height:64px;background:var(--forest);border-radius:50%;cursor:pointer;
+  box-shadow:var(--shadow-lg);display:flex;align-items:center;justify-content:center;
+  border:3px solid var(--gold-soft);animation:bob 3.2s ease-in-out infinite;transition:transform .18s ease;
+}
+#rahi:hover{transform:scale(1.06);}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#rahi svg{width:40px;height:40px;}
+.rahi-eye{animation:blink 4s infinite;transform-origin:center;}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+/* ---------- Responsive: stack vertically on mobile ---------- */
+@media (max-width:820px){
+  body{overflow:auto;}
+  .app{flex-direction:column;height:auto;min-height:100vh;}
+  .brand{flex:none;padding:22px 22px;}
+  .brand-top{gap:10px;}
+  .logo-mark{width:42px;height:42px;}
+  .brand-name{font-size:1.2rem;}
+  .brand-mid{margin:14px 0;}
+  .brand-mid h1{font-size:1.5rem;margin-bottom:8px;}
+  .brand-tag{font-size:.92rem;max-width:none;}
+  .brand-foot{display:none;}
+  .content{min-height:60vh;}
+  .topbar{padding:16px 18px 0;}
+  .stage{padding:18px 18px 100px;align-items:flex-start;}
+  h2.title{font-size:1.7rem;}
+  .lead{font-size:.95rem;margin-bottom:20px;}
+  .id-value{font-size:2rem;letter-spacing:2px;}
+  .top-card .career{font-size:1.4rem;}
+  .q-text{font-size:1.2rem;}
+  .stat-chip{min-width:100px;padding:12px 14px;}
+  #rahi{width:52px;height:52px;}
+  #rahi-wrap{bottom:16px;right:16px;}
+  .bubble{max-width:210px;font-size:.84rem;}
+  .acct-name{display:none;}
+  .acct-btn{padding:6px;}
+  .careers-grid{grid-template-columns:1fr;}
+  /* Sidenav becomes a horizontal scrollable bar pinned above the content on mobile */
+  .sidenav{
+    flex-direction:row;align-items:center;padding:10px 12px;gap:10px;overflow-x:auto;
+    flex:none;width:100%;
+  }
+  .sidenav::after{display:none;}
+  .sn-top{display:none;}
+  .sn-links{flex-direction:row;flex:none;gap:4px;}
+  .sn-link{flex-direction:column;gap:3px;padding:8px 10px;font-size:.68rem;white-space:nowrap;}
+  .sn-link span{white-space:nowrap;}
+  .sn-divider{display:none;}
+  .sn-bottom{flex-direction:row;flex:none;margin-inline-start:auto;}
+  .sn-acct-info{display:none;}
+  .sn-acct{padding:6px;}
+}
+@media (max-width:420px){
+  h2.title{font-size:1.45rem;}
+  .id-value{font-size:1.7rem;letter-spacing:1px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #rahi{animation:none;} .rahi-eye{animation:none;} .panel{animation:none;}
+}
+</style>
+</head>
+<body dir="ltr">
+<div class="app">
+
+  <!-- ===== Left brand panel (logo + tagline, on every screen) ===== -->
+  <aside class="brand">
+    <div class="brand-top">
+      <!-- Logo: compass ring with two-tone (white + gold) needle -->
+      <svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="#F3E6C8" stroke-width="2.5"/>
+        <polygon points="24,8 30,24 24,19 18,24" fill="#ffffff"/>
+        <polygon points="24,40 18,24 24,29 30,24" fill="#B98A2E"/>
+        <circle cx="24" cy="24" r="2.4" fill="#F3E6C8"/>
+      </svg>
+      <span class="brand-name">Career Oracle</span>
+    </div>
+    <div class="brand-mid">
+      <h1 class="u-serif" data-txt="brandHead">Find your direction.</h1>
+      <p class="brand-tag" data-txt="brandTag">Thoughtful questions that point you toward the path that fits you.</p>
+    </div>
+    <div class="brand-foot" data-txt="brandFoot">A calm, guided way to think about your future.</div>
+  </aside>
+
+  <!-- ===== Sidebar navigation (shown once logged in) ===== -->
+  <nav class="sidenav" id="sidenav">
+    <div class="sn-top">
+      <svg class="logo-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="#F3E6C8" stroke-width="2.5"/>
+        <polygon points="24,8 30,24 24,19 18,24" fill="#ffffff"/>
+        <polygon points="24,40 18,24 24,29 30,24" fill="#B98A2E"/>
+        <circle cx="24" cy="24" r="2.4" fill="#F3E6C8"/>
+      </svg>
+      <span class="sn-brand">Career Oracle</span>
+    </div>
+    <div class="sn-links">
+      <button class="sn-link" data-nav="dashboard" onclick="navGo('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span data-txt="navDashboard">Dashboard</span>
+      </button>
+      <button class="sn-link" data-nav="careers" onclick="navGo('careers')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="15,9 13,13 9,15 11,11" fill="currentColor" stroke="none"/></svg>
+        <span data-txt="navCareers">Career Explorer</span>
+      </button>
+      <button class="sn-link" data-nav="explore" onclick="navGo('explore')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 4 2 10l10 6 10-6z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+        <span data-txt="navUnis">Universities & Scholarships</span>
+      </button>
+      <button class="sn-link" data-nav="progress" onclick="navGo('progress')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
+        <span data-txt="navProgress">Progress</span>
+      </button>
+      <div class="sn-divider"></div>
+      <button class="sn-link" data-nav="settings" onclick="navGo('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4 12H1M23 12h-3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+        <span data-txt="settings">Settings</span>
+      </button>
+    </div>
+    <div class="sn-bottom">
+      <div class="sn-row">
+        <div class="theme-row-menu">
+          <button class="sn-icon-btn" id="snThemeBtn" onclick="toggleSnThemeMenu()" title="Theme" aria-label="Choose theme">
+            <span class="swatch"></span>
+          </button>
+          <div class="sn-theme-pop" id="snThemeMenu">
+            <div class="theme-opt t-forest" onclick="setTheme('forest')" title="Forest"><i></i></div>
+            <div class="theme-opt t-midnight" onclick="setTheme('midnight')" title="Midnight"><i></i></div>
+            <div class="theme-opt t-rosegold" onclick="setTheme('rosegold')" title="Rose Gold"><i></i></div>
+            <div class="theme-opt t-ocean" onclick="setTheme('ocean')" title="Ocean"><i></i></div>
+          </div>
+        </div>
+        <button class="sn-icon-btn" onclick="toggleLang()" title="EN / اردو" aria-label="Switch language" style="width:auto;padding:0 10px;font-size:.75rem;font-weight:700;">
+          <span id="snLangA">EN</span>&nbsp;/&nbsp;<span id="snLangB">UR</span>
+        </button>
+      </div>
+      <div class="sn-acct" onclick="navGo('settings')">
+        <span class="sn-avatar" id="sn-avatar">—</span>
+        <div class="sn-acct-info">
+          <div class="sn-acct-name" id="sn-name">—</div>
+          <div class="sn-acct-id" id="sn-id">—</div>
+        </div>
+        <button class="sn-logout" onclick="event.stopPropagation();doLogout()" title="Log out" aria-label="Log out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== Right content panel ===== -->
+  <main class="content">
+    <div class="topbar" id="topbar">
+      <div class="topbar-actions" id="acct-wrap" style="display:none">
+        <button class="acct-btn" id="acctBtn" onclick="toggleAcctMenu()">
+          <span class="acct-avatar" id="acct-avatar">—</span>
+          <span class="acct-name" id="acct-name">—</span>
+        </button>
+        <div class="acct-menu" id="acctMenu">
+          <button class="acct-item" onclick="closeMenus();goDashboard()" data-txt="navDashboard">Dashboard</button>
+          <button class="acct-item" onclick="closeMenus();openSettings()" data-txt="settings">Settings</button>
+          <button class="acct-item danger" onclick="closeMenus();doLogout()" data-txt="setLogoutBtn">Log out</button>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="theme-btn" id="themeBtn" onclick="toggleThemeMenu()" title="Theme" aria-label="Choose theme">
+          <span class="swatch"></span>
+        </button>
+        <div class="theme-menu" id="themeMenu">
+          <div class="theme-opt t-forest" onclick="setTheme('forest')" title="Forest"><i></i></div>
+          <div class="theme-opt t-midnight" onclick="setTheme('midnight')" title="Midnight"><i></i></div>
+          <div class="theme-opt t-rosegold" onclick="setTheme('rosegold')" title="Rose Gold"><i></i></div>
+          <div class="theme-opt t-ocean" onclick="setTheme('ocean')" title="Ocean"><i></i></div>
+        </div>
+        <!-- Language toggle: present on every screen -->
+        <button class="lang-toggle" id="langBtn" onclick="toggleLang()">
+          <span class="globe">🌐</span>
+          <span><span id="langA" class="active-lang">EN</span> / <span id="langB">UR</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="stage">
+
+      <!-- ---------- Splash ---------- -->
+      <section class="panel screen active" id="screen-splash">
+        <h2 class="title" data-txt="splashHead">Are you confused about your future?</h2>
+        <p class="lead" data-txt="splashSub">Let's solve it together, one thoughtful question at a time.</p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <span class="feature-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h4a2 2 0 104 0h4v4a2 2 0 100 4v4H4z"/></svg></span>
+            <span class="feature-txt" data-txt="featOne" data-html><b>15+ questions</b> across three levels — never generic, always sharper as you go.</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg></span>
+            <span class="feature-txt" data-txt="featTwo" data-html><b>8 career paths</b> from Tech to Textile Design, Medicine to Commerce — scored to fit you.</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 6a3 3 0 010 6M21 20a6 6 0 00-4-5.6"/></svg></span>
+            <span class="feature-txt" data-txt="featThree" data-html><b>Bilingual & private</b> — switch to Urdu anytime, and your results stay on this device.</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="go('auth');setAuthTab('signup')" data-txt="getStarted">Get Started</button>
+          <button class="btn btn-ghost" onclick="go('auth');setAuthTab('login')" data-txt="haveId">I have an ID</button>
+        </div>
+      </section>
+
+
+      <!-- ---------- Auth (signup / login tabs) ---------- -->
+      <section class="panel screen" id="screen-auth">
+        <div class="tabs">
+          <div class="tab active" id="tab-signup" onclick="setAuthTab('signup')" data-txt="tabSignup">New here</div>
+          <div class="tab" id="tab-login" onclick="setAuthTab('login')" data-txt="tabLogin">I have an ID</div>
+        </div>
+
+        <!-- Signup -->
+        <div id="pane-signup">
+          <div class="field"><label data-txt="fName">Full Name</label><input id="in-name" type="text" /></div>
+          <div class="field"><label data-txt="fAge">Age</label><input id="in-age" type="number" min="10" max="99" /></div>
+          <div class="field"><label data-txt="fEdu">Education</label>
+            <select id="in-edu">
+              <option value="Matric" data-txt="eduMatric">Matric</option>
+              <option value="O-Levels" data-txt="eduO">O-Levels</option>
+              <option value="Intermediate" data-txt="eduInter">Intermediate</option>
+              <option value="A-Levels" data-txt="eduA">A-Levels</option>
+              <option value="Bachelor's in progress" data-txt="eduBachelor">Bachelor's in progress</option>
+            </select>
+          </div>
+          <div class="field"><label data-txt="fEmail">Email Address</label><input id="in-email" type="email" /></div>
+          <div class="field"><label data-txt="fPassword">Password</label><input id="in-password" type="password" /></div>
+          <div class="field"><label data-txt="fConfirmPassword">Confirm Password</label><input id="in-password2" type="password" /></div>
+          <div class="err" id="err-signup"></div>
+          <button class="btn btn-primary" id="signup-btn" onclick="doSignup()" data-txt="createBtn">Create my ID</button>
+        </div>
+
+        <!-- Login -->
+        <div id="pane-login" style="display:none">
+          <div class="field"><label data-txt="fEnterId">Enter your ID</label><input id="in-loginid" type="text" placeholder="e.g. B828F941" style="letter-spacing:2px;text-transform:uppercase" /></div>
+          <div class="field"><label data-txt="fPassword">Password</label><input id="in-loginpw" type="password" /></div>
+          <div class="err" id="err-login"></div>
+          <button class="btn btn-primary" id="login-btn" onclick="doLogin()" data-txt="loginBtn">View my results</button>
+          <div style="text-align:center;margin:14px 0;color:var(--ink-soft);font-size:.85rem" data-txt="orDivider">or</div>
+          <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none" onchange="doImportBackup(event)" />
+          <button class="btn btn-ghost" type="button" onclick="document.getElementById('backup-file-input').click()" data-txt="restoreBackupBtn">Restore from a backup file</button>
+          <div class="err" id="err-restore"></div>
+          <p class="lead" style="font-size:.8rem;margin-top:8px" data-txt="backupInputHelp">Lost your ID? Choose the .json backup file you downloaded earlier.</p>
+        </div>
+      </section>
+
+      <!-- ---------- ID confirmation ---------- -->
+      <section class="panel screen" id="screen-id">
+        <h2 class="title" data-txt="idHead">You're all set!</h2>
+        <p class="lead" data-txt="idSub">Here is your personal ID.</p>
+        <div class="id-card">
+          <div class="id-label" data-txt="idYour">Your ID</div>
+          <div class="id-value" id="id-display">B828F941</div>
+          <div class="copy-row">
+            <button class="copy-btn" id="copy-id-btn" onclick="copyId('copy-id-btn')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+              <span data-txt="copyId">Copy ID</span>
+            </button>
+          </div>
+          <div class="id-note" data-txt="idNote">Save this ID somewhere safe — you'll need it to view your results again later, and to change your settings.</div>
+        </div>
+        <button class="btn btn-primary" onclick="afterAuthGoDashboard()" data-txt="continueDash">Continue to Dashboard</button>
+      </section>
+
+      <!-- ---------- Assessment ---------- -->
+      <section class="panel screen" id="screen-assessment">
+        <div class="progress-head">
+          <span class="level-pill" id="level-pill">Level 1 · Beginner</span>
+          <span class="q-count" id="q-count">1 / 5</span>
+        </div>
+        <div class="bar"><i id="bar-fill" style="width:20%"></i></div>
+        <div class="q-text u-serif" id="q-text">Question goes here</div>
+        <div class="opts" id="opts"></div>
+      </section>
+
+      <!-- ---------- Confirm (satisfaction gate + preview) ---------- -->
+      <section class="panel screen" id="screen-confirm">
+        <h2 class="title" data-txt="confirmHead">Here's your direction so far</h2>
+        <p class="lead" data-txt="confirmSub">Based on your answers, these fit you best right now.</p>
+        <div id="preview-list"></div>
+        <p class="lead" style="margin-top:18px;font-weight:600;color:var(--ink)" data-txt="satisfiedQ">Are you satisfied with this direction?</p>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="answerSatisfied(true)" data-txt="yesSatisfied">Yes, show my dashboard</button>
+          <button class="btn btn-ghost" onclick="answerSatisfied(false)" data-txt="noDeeper">No, ask me sharper questions</button>
+        </div>
+      </section>
+
+      <!-- ---------- Dashboard ---------- -->
+      <section class="panel screen" id="screen-dashboard">
+        <div class="greeting" id="dash-greeting">Hello</div>
+        <h2 class="title" data-txt="dashHead">This is your path</h2>
+        <p class="lead" data-txt="dashSub">Your strongest match, with two directions worth exploring.</p>
+        <div class="stat-row" id="dash-stats"></div>
+        <div id="dash-top"></div>
+        <div id="dash-explore-cta" style="display:none;margin:-4px 0 14px">
+          <button class="btn btn-ghost" onclick="openExplore()" data-txt="exploreBtn">Explore universities &amp; scholarships</button>
+        </div>
+        <div id="dash-alts"></div>
+        <div class="saved-note" id="saved-note">Saved under ID —</div>
+
+        <!-- Performance / past results -->
+        <div class="section-h" style="margin-top:26px" data-txt="dashHistory">Your assessment history</div>
+        <div id="dash-history"></div>
+
+        <div class="btn-row" style="margin-top:20px">
+          <button class="btn btn-primary" id="retake-btn" onclick="retake()" data-txt="retake">Retake Assessment</button>
+          <button class="btn btn-gold" id="share-btn" onclick="shareResult()" data-txt="shareResult">Copy my result</button>
+          <button class="btn btn-ghost" onclick="openSettings()" data-txt="settings">Settings</button>
+        </div>
+      </section>
+
+      <!-- ---------- Explore: universities + scholarships ---------- -->
+      <section class="panel screen" id="screen-explore">
+        <button class="back-link" onclick="go('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          <span data-txt="backDash">Back to Dashboard</span>
+        </button>
+        <h2 class="title" id="explore-title" data-txt="exploreHead">Universities &amp; Scholarships</h2>
+        <p class="lead" id="explore-sub" data-txt="exploreSub">Real institutions and funding routes for your top-matched field.</p>
+
+        <div class="tabs">
+          <div class="tab active" id="etab-pk" onclick="setExploreTab('pk')" data-txt="tabPk">Study in Pakistan</div>
+          <div class="tab" id="etab-abroad" onclick="setExploreTab('abroad')" data-txt="tabAbroad">Study Abroad</div>
+        </div>
+
+        <div id="epane-pk">
+          <div class="section-h" data-txt="exploreUnisPk">Recommended universities in Pakistan</div>
+          <div id="explore-unis-pk"></div>
+          <div class="section-h" style="margin-top:22px" data-txt="exploreScholarPk">Scholarships to fund it</div>
+          <div id="explore-schol-pk"></div>
+        </div>
+        <div id="epane-abroad" style="display:none">
+          <div class="section-h" data-txt="exploreUnisAbroad">Recommended universities abroad</div>
+          <div id="explore-unis-abroad"></div>
+          <div class="section-h" style="margin-top:22px" data-txt="exploreScholarAbroad">Scholarships to fund it</div>
+          <div id="explore-schol-abroad"></div>
+        </div>
+
+        <p class="explore-disclaimer" data-txt="exploreDisclaimer">These are well-known, real institutions and programmes to start your research from — always confirm current fees, deadlines, and eligibility on each one's official website before applying.</p>
+      </section>
+
+      <!-- ---------- Career Explorer: browse all 8 career paths, not just top matches ---------- -->
+      <section class="panel screen" id="screen-careers" style="max-width:820px">
+        <h2 class="title" data-txt="careersHead">Career Explorer</h2>
+        <p class="lead" data-txt="careersSub">Browse every path Career Oracle scores you on — not just your top matches.</p>
+        <div id="careers-grid" class="careers-grid"></div>
+      </section>
+
+      <!-- ---------- Progress: full history of every attempt, styled as a timeline ---------- -->
+      <section class="panel screen" id="screen-progress" style="max-width:720px">
+        <h2 class="title" data-txt="progressHead">Your Progress</h2>
+        <p class="lead" data-txt="progressSub">Every time you've taken the assessment, and how your top match moved.</p>
+        <div id="progress-stats" class="stat-row"></div>
+        <div id="progress-timeline" class="progress-timeline"></div>
+      </section>
+
+      <!-- ---------- Settings ---------- -->
+      <section class="panel screen" id="screen-settings">
+        <h2 class="title" data-txt="setHead">Settings</h2>
+        <p class="lead" data-txt="setSub">Your profile and access ID.</p>
+        <div class="section-h" data-txt="setProfile">Profile</div>
+        <div class="info-row"><span class="k" data-txt="idYour">Your ID</span><span class="v" style="display:flex;align-items:center;gap:4px"><span id="set-id-display">—</span><button class="id-inline-copy" id="copy-set-id-btn" onclick="copyId('copy-set-id-btn')" title="Copy ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button></span></div>
+        <div class="info-row"><span class="k" data-txt="fName">Full Name</span><span class="v" id="set-name">—</span></div>
+        <div class="info-row"><span class="k" data-txt="fAge">Age</span><span class="v" id="set-age">—</span></div>
+        <div class="info-row"><span class="k" data-txt="fEdu">Education</span><span class="v" id="set-edu">—</span></div>
+        <div class="info-row"><span class="k" data-txt="fEmail">Email</span><span class="v" id="set-email">—</span></div>
+        <div class="divider"></div>
+        <div class="section-h" data-txt="setChangeId">Change ID</div>
+        <div class="field"><label data-txt="setCurrentId">Current ID (confirm)</label><input id="set-current" type="text" style="letter-spacing:2px;text-transform:uppercase" /></div>
+        <div class="field"><label data-txt="setNewId">New custom ID</label><input id="set-new" type="text" style="letter-spacing:2px;text-transform:uppercase" /></div>
+        <div class="err" id="err-set"></div>
+        <button class="btn btn-gold" onclick="doChangeId()" data-txt="setSaveId">Save new ID</button>
+
+        <div class="divider"></div>
+        <div class="section-h" data-txt="setBackup">Backup & Restore</div>
+        <p class="lead" style="font-size:.9rem;margin-bottom:14px" data-txt="setBackupNote">Download a backup file now so you never lose your data — even if this browser's data gets cleared.</p>
+        <button class="btn btn-gold" onclick="doExportBackup()" data-txt="downloadBackupBtn">Download backup file</button>
+        <input type="file" id="backup-file-input-settings" accept="application/json,.json" style="display:none" onchange="doImportBackup(event)" />
+        <button class="btn btn-ghost" type="button" style="margin-top:10px" onclick="document.getElementById('backup-file-input-settings').click()" data-txt="restoreFromFileBtn">Restore from a file</button>
+
+        <div class="divider"></div>
+        <div class="section-h" data-txt="setPwdManager">Password manager</div>
+        <div class="field"><label data-txt="setCurrentPwd">Current password</label><input id="set-pw-current" type="password" /></div>
+        <div class="field"><label data-txt="setNewPwd">New password</label><input id="set-pw-new" type="password" /></div>
+        <div class="field"><label data-txt="setConfirmPwd">Confirm new password</label><input id="set-pw-confirm" type="password" /></div>
+        <div class="err" id="err-pw"></div>
+        <button class="btn btn-gold" onclick="doChangePassword()" data-txt="setUpdatePwd">Update password</button>
+
+        <div class="divider"></div>
+        <button class="btn btn-ghost" onclick="doLogout()" data-txt="setLogoutBtn">Log out</button>
+
+        <div class="divider"></div>
+        <div class="section-h" style="color:#a3341f" data-txt="setDanger">Delete account</div>
+        <p class="lead" style="font-size:.9rem;margin-bottom:14px" data-txt="setDangerNote">This permanently removes your profile, results, and ID. It cannot be undone.</p>
+        <div class="field"><label data-txt="setConfirmPwdDelete">Confirm password to delete</label><input id="set-del-pw" type="password" /></div>
+        <div class="err" id="err-del"></div>
+        <button class="btn btn-danger" onclick="doDeleteAccount()" data-txt="setDeleteBtn">Delete my account</button>
+
+        <div class="divider"></div>
+        <button class="btn btn-ghost" onclick="go('dashboard')" data-txt="backDash">Back to Dashboard</button>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ===== Rahi the companion (fixed, on every screen) ===== -->
+<div id="rahi-wrap">
+  <div class="bubble" id="rahi-bubble">…</div>
+  <div id="rahi" onclick="rahiTap()" title="Rahi" role="button" aria-label="Rahi, your guide">
+    <!-- simple compass-needle-with-a-face -->
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <polygon points="24,6 30,24 24,20 18,24" fill="#fff"/>
+      <polygon points="24,42 18,24 24,28 30,24" fill="#B98A2E"/>
+      <circle class="rahi-eye" cx="19" cy="26" r="2.3" fill="#1D3A21"/>
+      <circle class="rahi-eye" cx="29" cy="26" r="2.3" fill="#1D3A21"/>
+      <path d="M20 31 Q24 34 28 31" stroke="#1D3A21" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   PART 1 — TXT: the single bilingual translation object (en + ur).
+   Every visible string lives here. No hardcoded mixed text anywhere.
+   ===================================================================== */
+const TXT = {
+  en:{
+    brandHead:"Find your direction.",
+    brandTag:"Thoughtful questions that point you toward the path that fits you.",
+    brandFoot:"A calm, guided way to think about your future.",
+    splashHead:"Are you confused about your future?",
+    splashSub:"Let's solve it together, one thoughtful question at a time.",
+    getStarted:"Get Started", haveId:"I have an ID",
+    featOne:"<b>15+ questions</b> across three levels — never generic, always sharper as you go.",
+    featTwo:"<b>8 career paths</b> from Tech to Textile Design, Medicine to Commerce — scored to fit you.",
+    featThree:"<b>Bilingual &amp; private</b> — switch to Urdu anytime, and your results stay on this device.",
+    tabSignup:"New here", tabLogin:"I have an ID",
+    fName:"Full Name", fAge:"Age", fEdu:"Education", fEmail:"Email Address",
+    fPassword:"Password", fConfirmPassword:"Confirm Password",
+    eduMatric:"Matric", eduO:"O-Levels", eduInter:"Intermediate", eduA:"A-Levels", eduBachelor:"Bachelor's in progress",
+    createBtn:"Create my ID", fEnterId:"Enter your ID", loginBtn:"View my results",
+    orDivider:"or", restoreBackupBtn:"Restore from a backup file", backupInputHelp:"Lost your ID? Choose the .json backup file you downloaded earlier.",
+    setBackup:"Backup & Restore", setBackupNote:"Download a backup file now so you never lose your data — even if this browser's data gets cleared.",
+    downloadBackupBtn:"Download backup file", restoreFromFileBtn:"Restore from a file",
+    errBackupNone:"No saved data found for this ID yet.", errBackupInvalid:"That doesn't look like a valid backup file.",
+    backupRestored:"Backup restored! Your ID is", nowLogin:"You can log in with it now.",
+    idHead:"You're all set!", idSub:"Here is your personal ID.", idYour:"Your ID",
+    idNote:"Save this ID somewhere safe — you'll need it to view your results again later, and to change your settings.",
+    startAssess:"Start My Assessment", continueDash:"Continue to Dashboard", copyId:"Copy ID", copiedId:"Copied!",
+    confirmHead:"Here's your direction so far", confirmSub:"Based on your answers, these fit you best right now.",
+    satisfiedQ:"Are you satisfied with this direction?",
+    yesSatisfied:"Yes, show my dashboard", noDeeper:"No, ask me sharper questions",
+    dashHead:"This is your path", dashSub:"Your strongest match, with two directions worth exploring.",
+    navDashboard:"Dashboard",
+    exploreBtn:"Explore universities & scholarships",
+    exploreHead:"Universities & Scholarships",
+    exploreSub:"Real institutions and funding routes for your top-matched field.",
+    tabPk:"Study in Pakistan", tabAbroad:"Study Abroad",
+    exploreUnisPk:"Recommended universities in Pakistan", exploreScholarPk:"Scholarships to fund it",
+    exploreUnisAbroad:"Recommended universities abroad", exploreScholarAbroad:"Scholarships to fund it",
+    exploreDisclaimer:"These are well-known, real institutions and programmes to start your research from — always confirm current fees, deadlines, and eligibility on each one's official website before applying.",
+    retake:"Retake Assessment", settings:"Settings",
+    navCareers:"Career Explorer", navUnis:"Universities & Scholarships", navProgress:"Progress",
+    careersHead:"Career Explorer", careersSub:"Browse every path Career Oracle scores you on — not just your top matches.",
+    progressHead:"Your Progress", progressSub:"Every time you've taken the assessment, and how your top match moved.",
+    progressEmpty:"No attempts yet — take the assessment to start your timeline.",
+    shareResult:"Copy my result", shareCopied:"Result copied!",
+    statAttempts:"Attempts", statLevel:"Level reached", statMatch:"Top match", statBest:"Best match",
+    dashHello:"Hello", dashHistory:"Your assessment history",
+    emptyDashTitle:"No results yet", emptyDashSub:"Take the assessment to discover the career paths that fit you best.",
+    histEmpty:"No past attempts yet — finish an assessment to see it here.",
+    histLevel:"Level", histReached:"reached",
+    setHead:"Settings", setSub:"Your profile, access ID, and password.", setProfile:"Profile",
+    setChangeId:"Change ID", setCurrentId:"Current ID (confirm)", setNewId:"New custom ID",
+    setSaveId:"Save new ID", backDash:"Back to Dashboard",
+    setPwdManager:"Password manager", setCurrentPwd:"Current password",
+    setNewPwd:"New password", setConfirmPwd:"Confirm new password", setUpdatePwd:"Update password",
+    setLogoutBtn:"Log out",
+    setDanger:"Delete account", setDangerNote:"This permanently removes your profile, results, and ID. It cannot be undone.",
+    setConfirmPwdDelete:"Confirm password to delete", setDeleteBtn:"Delete my account",
+    savedUnder:"Your results are saved under ID", useAnytime:"— use it anytime to come back.",
+    eduPath:"Educational path", keySkills:"Key skills", match:"match",
+    errFields:"Please fill in every field.", errEmail:"Please enter a valid email address.",
+    errPwShort:"Password must be at least 4 characters.", errPwMatch:"The two passwords don't match.",
+    errLoginFailed:"That ID and password don't match. Please try again.",
+    errWrongCurrentPw:"Your current password is incorrect.",
+    pwChanged:"Your password has been updated.", accountDeleted:"Your account has been deleted.",
+    errIdNotFound:"No profile found for that ID. Please check and try again.",
+    errIdEmpty:"Please enter a new ID.", errIdTaken:"That ID is already taken. Try another.",
+    errIdMismatch:"The current ID you typed doesn't match.",
+    idChanged:"Your ID has been updated.",
+    // Rahi speech + help, per screen
+    rahi:{
+      splash:{msg:"Are you confused about your future? Let's figure it out together.", help:"Tap 'Get Started' if you're new, or 'I have an ID' to see saved results."},
+      auth:{msg:"Just a few details, then we're off!", help:"New here? Fill the form. Returning? Switch to the ID tab and enter your code."},
+      id:{msg:"That code is your key — keep it somewhere safe.", help:"You'll type this ID later to reopen your results or change settings."},
+      assessment:{msg:"You're doing great — pick whatever feels most like you.", help:"There's no wrong answer. Choose the card that feels closest to you."},
+      confirm:{msg:"Take your time — there's no wrong answer here.", help:"Happy with this? Go to your dashboard. Want more precision? Answer a sharper set."},
+      dashboard:{msg:"This is your path — but you can always come back and explore more.", help:"Save your ID to return. Retake anytime to explore other directions."},
+      settings:{msg:"Everything about you lives here.", help:"To change your ID, confirm your current one first, then pick a new code."},
+      explore:{msg:"Real universities and scholarships — a place to start, not the final word.", help:"Switch between Pakistan and Abroad tabs. Always double-check details on the official site."}
+    }
+  },
+  ur:{
+    brandHead:"اپنی سمت تلاش کریں۔",
+    brandTag:"سوچے سمجھے سوالات جو آپ کو اُس راستے کی طرف رہنمائی کریں جو آپ کے لیے موزوں ہو۔",
+    brandFoot:"اپنے مستقبل کے بارے میں سوچنے کا ایک پُرسکون، رہنمائی والا طریقہ۔",
+    splashHead:"کیا آپ اپنے مستقبل کے بارے میں الجھن میں ہیں؟",
+    splashSub:"آئیے اسے مل کر حل کریں، ایک سوچے سمجھے سوال کے ذریعے۔",
+    getStarted:"شروع کریں", haveId:"میرے پاس آئی ڈی ہے",
+    featOne:"<b>15 سے زیادہ سوالات</b> تین سطحوں پر — کبھی عام نہیں، ہر بار زیادہ گہرے۔",
+    featTwo:"<b>8 کیریئر شعبے</b> ٹیکنالوجی سے لے کر ٹیکسٹائل ڈیزائن، طب سے کامرس تک — آپ کے مطابق۔",
+    featThree:"<b>دو زبانیں اور نجی</b> — کبھی بھی اردو میں دیکھیں، اور آپ کے نتائج اسی ڈیوائس پر محفوظ رہتے ہیں۔",
+    tabSignup:"نیا صارف", tabLogin:"میرے پاس آئی ڈی ہے",
+    fName:"پورا نام", fAge:"عمر", fEdu:"تعلیم", fEmail:"ای میل ایڈریس",
+    fPassword:"پاس ورڈ", fConfirmPassword:"پاس ورڈ کی تصدیق",
+    eduMatric:"میٹرک", eduO:"او لیول", eduInter:"انٹرمیڈیٹ", eduA:"اے لیول", eduBachelor:"بیچلرز جاری ہے",
+    createBtn:"میری آئی ڈی بنائیں", fEnterId:"اپنی آئی ڈی درج کریں", loginBtn:"میرے نتائج دیکھیں",
+    orDivider:"یا", restoreBackupBtn:"بیک اپ فائل سے بحال کریں", backupInputHelp:"آئی ڈی بھول گئے؟ وہ .json بیک اپ فائل منتخب کریں جو آپ نے پہلے ڈاؤن لوڈ کی تھی۔",
+    setBackup:"بیک اپ اور بحالی", setBackupNote:"ابھی بیک اپ فائل ڈاؤن لوڈ کر لیں تاکہ آپ کا ڈیٹا کبھی ضائع نہ ہو — چاہے براؤزر کا ڈیٹا صاف ہو جائے۔",
+    downloadBackupBtn:"بیک اپ فائل ڈاؤن لوڈ کریں", restoreFromFileBtn:"فائل سے بحال کریں",
+    errBackupNone:"اس آئی ڈی کے لیے ابھی تک کوئی محفوظ ڈیٹا نہیں ملا۔", errBackupInvalid:"یہ درست بیک اپ فائل معلوم نہیں ہوتی۔",
+    backupRestored:"بیک اپ بحال ہو گیا! آپ کی آئی ڈی ہے", nowLogin:"اب آپ اس سے لاگ ان کر سکتے ہیں۔",
+    idHead:"سب تیار ہے!", idSub:"یہ آپ کی ذاتی آئی ڈی ہے۔", idYour:"آپ کی آئی ڈی",
+    idNote:"اس آئی ڈی کو محفوظ جگہ رکھیں — آپ کو بعد میں اپنے نتائج دوبارہ دیکھنے اور ترتیبات تبدیل کرنے کے لیے اس کی ضرورت ہوگی۔",
+    startAssess:"میرا تجزیہ شروع کریں", continueDash:"ڈیش بورڈ پر جائیں", copyId:"آئی ڈی کاپی کریں", copiedId:"کاپی ہو گئی!",
+    confirmHead:"اب تک آپ کی سمت", confirmSub:"آپ کے جوابات کی بنیاد پر، یہ اس وقت آپ کے لیے سب سے موزوں ہیں۔",
+    satisfiedQ:"کیا آپ اس سمت سے مطمئن ہیں؟",
+    yesSatisfied:"جی ہاں، میرا ڈیش بورڈ دکھائیں", noDeeper:"نہیں، مجھ سے مزید گہرے سوالات کریں",
+    dashHead:"یہ آپ کا راستہ ہے", dashSub:"آپ کا سب سے مضبوط میلان، اور دو مزید سمتیں جو دیکھنے کے قابل ہیں۔",
+    exploreBtn:"جامعات اور وظائف دیکھیں",
+    exploreHead:"جامعات اور وظائف",
+    exploreSub:"آپ کے بہترین میل کھاتے شعبے کے لیے حقیقی ادارے اور فنڈنگ کے راستے۔",
+    tabPk:"پاکستان میں تعلیم", tabAbroad:"بیرون ملک تعلیم",
+    exploreUnisPk:"پاکستان میں تجویز کردہ جامعات", exploreScholarPk:"اس کے لیے وظائف",
+    exploreUnisAbroad:"بیرون ملک تجویز کردہ جامعات", exploreScholarAbroad:"اس کے لیے وظائف",
+    exploreDisclaimer:"یہ معروف، حقیقی ادارے اور پروگرام ہیں جہاں سے آپ اپنی تحقیق شروع کر سکتے ہیں — درخواست دینے سے پہلے ہمیشہ ہر ایک کی سرکاری ویب سائٹ پر موجودہ فیس، آخری تاریخ اور اہلیت کی تصدیق کریں۔",
+    retake:"دوبارہ تجزیہ کریں", settings:"ترتیبات",
+    navCareers:"کیریئر ایکسپلورر", navUnis:"جامعات و وظائف", navProgress:"پیش رفت",
+    careersHead:"کیریئر ایکسپلورر", careersSub:"وہ ہر راستہ دیکھیں جس پر Career Oracle آپ کو پرکھتا ہے — صرف آپ کے بہترین میچز نہیں۔",
+    progressHead:"آپ کی پیش رفت", progressSub:"آپ نے جب بھی تجزیہ کیا، اور آپ کا بہترین میچ کیسے بدلا۔",
+    progressEmpty:"ابھی تک کوئی کوشش نہیں — اپنی ٹائم لائن شروع کرنے کے لیے تجزیہ مکمل کریں۔",
+    shareResult:"میرا نتیجہ کاپی کریں", shareCopied:"نتیجہ کاپی ہو گیا!",
+    statAttempts:"کوششیں", statLevel:"پہنچی ہوئی سطح", statMatch:"بہترین میل", statBest:"بہترین میچ",
+    dashHello:"خوش آمدید", dashHistory:"آپ کے تجزیوں کی تاریخ",
+    emptyDashTitle:"ابھی تک کوئی نتیجہ نہیں", emptyDashSub:"وہ کیریئر تلاش کرنے کے لیے تجزیہ مکمل کریں جو آپ کے لیے سب سے موزوں ہو۔",
+    histEmpty:"ابھی کوئی سابقہ کوشش نہیں — ایک تجزیہ مکمل کریں تو یہاں نظر آئے گا۔",
+    histLevel:"لیول", histReached:"تک پہنچے",
+    setHead:"ترتیبات", setSub:"آپ کی پروفائل، رسائی آئی ڈی اور پاس ورڈ۔", setProfile:"پروفائل",
+    setChangeId:"آئی ڈی تبدیل کریں", setCurrentId:"موجودہ آئی ڈی (تصدیق)", setNewId:"نئی آئی ڈی",
+    setSaveId:"نئی آئی ڈی محفوظ کریں", backDash:"ڈیش بورڈ پر واپس",
+    setPwdManager:"پاس ورڈ مینیجر", setCurrentPwd:"موجودہ پاس ورڈ",
+    setNewPwd:"نیا پاس ورڈ", setConfirmPwd:"نئے پاس ورڈ کی تصدیق", setUpdatePwd:"پاس ورڈ اپ ڈیٹ کریں",
+    setLogoutBtn:"لاگ آؤٹ",
+    setDanger:"اکاؤنٹ حذف کریں", setDangerNote:"اس سے آپ کی پروفائل، نتائج اور آئی ڈی مستقل طور پر ختم ہو جائیں گے۔ یہ واپس نہیں ہو سکتا۔",
+    setConfirmPwdDelete:"حذف کرنے کے لیے پاس ورڈ کی تصدیق کریں", setDeleteBtn:"میرا اکاؤنٹ حذف کریں",
+    savedUnder:"آپ کے نتائج اس آئی ڈی کے تحت محفوظ ہیں", useAnytime:"— واپس آنے کے لیے اسے کبھی بھی استعمال کریں۔",
+    eduPath:"تعلیمی راستہ", keySkills:"اہم مہارتیں", match:"میل",
+    errFields:"براہ کرم تمام خانے پُر کریں۔", errEmail:"براہ کرم درست ای میل ایڈریس درج کریں۔",
+    errPwShort:"پاس ورڈ کم از کم 4 حروف کا ہونا چاہیے۔", errPwMatch:"دونوں پاس ورڈ مماثل نہیں ہیں۔",
+    errLoginFailed:"یہ آئی ڈی اور پاس ورڈ مماثل نہیں ہیں۔ براہ کرم دوبارہ کوشش کریں۔",
+    errWrongCurrentPw:"آپ کا موجودہ پاس ورڈ غلط ہے۔",
+    pwChanged:"آپ کا پاس ورڈ اپ ڈیٹ ہو گیا ہے۔", accountDeleted:"آپ کا اکاؤنٹ حذف ہو گیا ہے۔",
+    errIdNotFound:"اس آئی ڈی کے لیے کوئی پروفائل نہیں ملی۔ براہ کرم دوبارہ کوشش کریں۔",
+    errIdEmpty:"براہ کرم نئی آئی ڈی درج کریں۔", errIdTaken:"یہ آئی ڈی پہلے سے موجود ہے۔ کوئی اور آزمائیں۔",
+    errIdMismatch:"آپ کی درج کردہ موجودہ آئی ڈی مماثل نہیں ہے۔",
+    idChanged:"آپ کی آئی ڈی تبدیل ہو گئی ہے۔",
+    rahi:{
+      splash:{msg:"کیا آپ اپنے مستقبل کے بارے میں الجھن میں ہیں؟ آئیے مل کر سمجھتے ہیں۔", help:"نئے ہیں تو 'شروع کریں' دبائیں، یا محفوظ نتائج کے لیے 'میرے پاس آئی ڈی ہے'۔"},
+      auth:{msg:"بس چند تفصیلات، پھر ہم چل پڑیں گے!", help:"نئے ہیں؟ فارم بھریں۔ واپس آئے ہیں؟ آئی ڈی ٹیب پر جا کر اپنا کوڈ درج کریں۔"},
+      id:{msg:"یہ کوڈ آپ کی چابی ہے — اسے محفوظ رکھیں۔", help:"آپ یہ آئی ڈی بعد میں اپنے نتائج یا ترتیبات کھولنے کے لیے درج کریں گے۔"},
+      assessment:{msg:"آپ بہت اچھا کر رہے ہیں — وہی چنیں جو آپ جیسا لگے۔", help:"کوئی جواب غلط نہیں۔ وہ کارڈ چنیں جو آپ کے قریب ترین لگے۔"},
+      confirm:{msg:"اطمینان سے سوچیں — یہاں کوئی جواب غلط نہیں۔", help:"مطمئن ہیں؟ ڈیش بورڈ پر جائیں۔ مزید درستگی چاہیے؟ گہرے سوالات کے جواب دیں۔"},
+      dashboard:{msg:"یہ آپ کا راستہ ہے — لیکن آپ ہمیشہ واپس آ کر مزید دریافت کر سکتے ہیں۔", help:"واپسی کے لیے آئی ڈی محفوظ رکھیں۔ دوسری سمتیں دیکھنے کے لیے دوبارہ تجزیہ کریں۔"},
+      settings:{msg:"آپ سے متعلق ہر چیز یہاں موجود ہے۔", help:"آئی ڈی بدلنے کے لیے پہلے موجودہ کی تصدیق کریں، پھر نیا کوڈ چنیں۔"},
+      explore:{msg:"حقیقی جامعات اور وظائف — شروعات کی جگہ، حتمی فیصلہ نہیں۔", help:"پاکستان اور بیرون ملک ٹیبز کے درمیان سوئچ کریں۔ ہمیشہ سرکاری ویب سائٹ پر تفصیلات دوبارہ چیک کریں۔"}
+    }
+  }
+};
+
+/* =====================================================================
+   PART 2 — screen navigation, language, and Rahi.
+   ===================================================================== */
+let LANG = "en";
+let CURRENT = "splash";
+const state = { id:null, profile:null };   // holds the logged-in user
+
+function t(key){ return TXT[LANG][key] ?? key; }
+
+function applyLang(){
+  const body = document.body;
+  body.setAttribute("dir", LANG === "ur" ? "rtl" : "ltr");
+  body.setAttribute("lang", LANG);
+  // swap every element that carries a data-txt key
+  document.querySelectorAll("[data-txt]").forEach(el=>{
+    const v = TXT[LANG][el.getAttribute("data-txt")];
+    if (v !== undefined){ if(el.hasAttribute("data-html")) el.innerHTML = v; else el.textContent = v; }
+  });
+  document.getElementById("langA").classList.toggle("active-lang", LANG==="en");
+  document.getElementById("langB").classList.toggle("active-lang", LANG==="ur");
+  document.getElementById("langA").textContent = "EN";
+  document.getElementById("langB").textContent = "UR";
+  const snA=document.getElementById("snLangA"), snB=document.getElementById("snLangB");
+  if(snA){ snA.textContent="EN"; snA.style.opacity = LANG==="en"?"1":".55"; }
+  if(snB){ snB.textContent="UR"; snB.style.opacity = LANG==="ur"?"1":".55"; }
+  reRenderDynamic();     // re-render any screen showing fetched data
+  updateRahi();
+}
+function toggleLang(){ LANG = (LANG==="en") ? "ur" : "en"; applyLang(); }
+
+function go(screen){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("screen-"+screen).classList.add("active");
+  CURRENT = screen;
+  updateRahi();
+  closeMenus();
+  updateAcctChip();
+  window.scrollTo(0,0);
+}
+
+/* ---- App shell: once logged in, swap the marketing "brand" hero for the
+   compact sidebar (sidenav) and hide the old topbar chip (sidenav replaces it). ---- */
+function updateAcctChip(){
+  const wrap = document.getElementById("acct-wrap");
+  const loggedIn = !!state.id && !["splash","auth","id"].includes(CURRENT);
+  const sidenav = document.getElementById("sidenav");
+  const brand = document.querySelector(".brand");
+  const topbar = document.getElementById("topbar");
+  sidenav.classList.toggle("active", loggedIn);
+  if(brand) brand.style.display = loggedIn ? "none" : "flex";
+  if(topbar) topbar.style.display = loggedIn ? "none" : "flex";
+  wrap.style.display = "none"; // sidenav's own account row replaces the old topbar chip
+  if(!loggedIn) return;
+  const name = (state.profile && state.profile.name) || "";
+  const initials = name ? name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase() : (state.id||"?")[0];
+  document.getElementById("acct-avatar").textContent = initials;
+  document.getElementById("acct-name").textContent = name || state.id;
+  const snAv=document.getElementById("sn-avatar"), snName=document.getElementById("sn-name"), snId=document.getElementById("sn-id");
+  if(snAv) snAv.textContent = initials;
+  if(snName) snName.textContent = name || state.id;
+  if(snId) snId.textContent = state.id || "";
+  // highlight the nav link matching the current screen
+  const navMap = {dashboard:"dashboard", careers:"careers", explore:"explore", progress:"progress", settings:"settings"};
+  document.querySelectorAll(".sn-link").forEach(el=>{
+    el.classList.toggle("active", navMap[CURRENT] === el.getAttribute("data-nav"));
+  });
+}
+
+/* ---- Sidenav routing: each destination loads its own fresh data, then shows the screen ---- */
+async function navGo(screen){
+  closeMenus();
+  if(screen==="dashboard") return goDashboard();
+  if(screen==="settings") return openSettings();
+  if(screen==="careers") return (renderCareersScreen(), go("careers"));
+  if(screen==="explore") return openExplore(topCategory);
+  if(screen==="progress") return (renderProgressScreen(), go("progress"));
+  go(screen);
+}
+
+function toggleAcctMenu(){
+  document.getElementById("themeMenu").classList.remove("open");
+  document.getElementById("acctMenu").classList.toggle("open");
+}
+function toggleThemeMenu(){
+  document.getElementById("acctMenu").classList.remove("open");
+  document.getElementById("themeMenu").classList.toggle("open");
+}
+function toggleSnThemeMenu(){
+  document.getElementById("snThemeMenu").classList.toggle("open");
+}
+function closeMenus(){
+  document.getElementById("acctMenu").classList.remove("open");
+  document.getElementById("themeMenu").classList.remove("open");
+  const sn=document.getElementById("snThemeMenu"); if(sn) sn.classList.remove("open");
+}
+document.addEventListener("click",(e)=>{
+  if(!e.target.closest(".topbar-actions") && !e.target.closest(".theme-row-menu")) closeMenus();
+});
+
+
+/* ---- Theme: 4 accent presets, remembered across visits ---- */
+const THEME_KEY="careerOracle_theme_v1";
+function setTheme(name){
+  document.body.setAttribute("data-theme", name==="forest" ? "" : name);
+  if(name==="forest") document.body.removeAttribute("data-theme");
+  try{ localStorage.setItem(THEME_KEY,name); }catch(e){}
+  document.querySelectorAll(".theme-opt").forEach(o=>o.classList.toggle("active", o.classList.contains("t-"+name)));
+  closeMenus();
+}
+function initTheme(){
+  let saved="forest"; try{ saved = localStorage.getItem(THEME_KEY) || "forest"; }catch(e){}
+  setTheme(saved);
+}
+
+/* ---- Copy-to-clipboard for the user's ID (works on the ID screen and in Settings) ---- */
+function copyId(btnId){
+  const id = state.id || "";
+  const btn=document.getElementById(btnId); if(!btn) return;
+  const label = btn.querySelector("span:not(.swatch)");
+  const original = label ? label.textContent : "";
+  const done=()=>{
+    btn.classList.add("copied");
+    if(label) label.textContent = t("copiedId");
+    setTimeout(()=>{ btn.classList.remove("copied"); if(label) label.textContent = original; },1400);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(id).then(done).catch(()=>fallbackCopy(id,done));
+  } else fallbackCopy(id,done);
+}
+function fallbackCopy(text,cb){
+  const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta); if(cb) cb();
+}
+
+function setAuthTab(which){
+  go("auth");
+  const isSignup = which==="signup";
+  document.getElementById("tab-signup").classList.toggle("active", isSignup);
+  document.getElementById("tab-login").classList.toggle("active", !isSignup);
+  document.getElementById("pane-signup").style.display = isSignup ? "block":"none";
+  document.getElementById("pane-login").style.display = isSignup ? "none":"block";
+}
+
+/* ---- Rahi: contextual speech + tap-for-help ---- */
+let rahiHelpShown = false;
+function updateRahi(){
+  const r = TXT[LANG].rahi[CURRENT] || TXT[LANG].rahi.splash;
+  const bubble = document.getElementById("rahi-bubble");
+  bubble.classList.remove("hidden");
+  bubble.textContent = r.msg;
+  rahiHelpShown = false;
+}
+function rahiTap(){
+  const r = TXT[LANG].rahi[CURRENT] || TXT[LANG].rahi.splash;
+  const bubble = document.getElementById("rahi-bubble");
+  rahiHelpShown = !rahiHelpShown;
+  bubble.classList.remove("hidden");
+  bubble.textContent = rahiHelpShown ? r.help : r.msg;
+}
+function rahiSay(text){
+  const bubble = document.getElementById("rahi-bubble");
+  bubble.classList.remove("hidden");
+  bubble.textContent = text;
+}
+
+/* =====================================================================
+   PART 3 — the backend calls (fetch to Flask), LAST.
+   API_BASE points at the Flask server. If a call fails (server not
+   running), we fall back to LocalEngine so the UI is still demoable.
+   The authoritative logic always lives in dsa_engine.py.
+   ===================================================================== */
+const API_BASE = "http://localhost:5000";
+
+async function apiPost(path, body){
+  const res = await fetch(API_BASE+path, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+  });
+  return res.json();
+}
+async function apiGet(path){
+  const res = await fetch(API_BASE+path);
+  if(!res.ok) throw new Error("http "+res.status);
+  return res.json();
+}
+
+/* ---- Signup (now with a password + confirmation) ---- */
+async function doSignup(){
+  const name=val("in-name"), age=val("in-age"), edu=val("in-edu"), email=val("in-email");
+  const pw=val("in-password"), pw2=val("in-password2");
+  const err=document.getElementById("err-signup"); err.textContent="";
+  if(!name||!age||!edu||!email||!pw){ err.textContent=t("errFields"); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent=t("errEmail"); return; }
+  if(pw.length<4){ err.textContent=t("errPwShort"); return; }
+  if(pw!==pw2){ err.textContent=t("errPwMatch"); return; }
+  setBusy("signup-btn",true);
+  let data;
+  try{ data = await apiPost("/signup",{name,age:Number(age),email,education:edu,password:pw}); }
+  catch(e){ data = LocalEngine.signup(name,Number(age),email,edu,pw); }
+  setBusy("signup-btn",false);
+  state.id = data.id;
+  state.profile = {name,age,education:edu,email,id:data.id};
+  document.getElementById("id-display").textContent = data.id;
+  go("id");
+}
+
+/* ---- After signup: always land on the Dashboard first (not the quiz) ---- */
+async function afterAuthGoDashboard(){
+  let data;
+  try{ data = await apiGet("/dashboard/"+state.id); }
+  catch(e){ data = LocalEngine.dashboard(state.id); }
+  renderDashboard(data);
+  go("dashboard");
+}
+
+/* ---- Login (ID + password) ---- */
+async function doLogin(){
+  const id = val("in-loginid").trim().toUpperCase();
+  const pw = val("in-loginpw");
+  const err=document.getElementById("err-login"); err.textContent="";
+  if(!id||!pw){ err.textContent=t("errLoginFailed"); return; }
+  setBusy("login-btn",true);
+  let data;
+  try{ data = await apiPost("/login",{id,password:pw}); }
+  catch(e){ data = LocalEngine.login(id,pw); }
+  setBusy("login-btn",false);
+  if(!data || data.error){ err.textContent=t("errLoginFailed"); return; }
+  state.id = data.id;
+  state.profile = {name:data.name,age:data.age,education:data.education,email:data.email,id:data.id};
+  // dashboard first, always — whether or not an assessment has been completed yet
+  renderDashboard({results:data.results||[], history:data.history||[], level_reached:data.level_reached||0});
+  go("dashboard");
+}
+
+/* ---- Assessment ---- */
+async function beginAssessment(){
+  let data;
+  try{ data = await apiPost("/start",{id:state.id}); }
+  catch(e){ data = LocalEngine.start(state.id); }
+  renderQuestion(data.question);
+  go("assessment");
+}
+
+let currentQuestion=null;
+function renderQuestion(q){
+  currentQuestion=q;
+  const levelNames = {1:{en:"Beginner",ur:"ابتدائی"},2:{en:"Medium",ur:"درمیانہ"},3:{en:"Advanced",ur:"اعلیٰ"}};
+  const lbl = LANG==="ur" ? "لیول "+q.level+" · "+levelNames[q.level].ur : "Level "+q.level+" · "+levelNames[q.level].en;
+  document.getElementById("level-pill").textContent = lbl;
+  document.getElementById("q-count").textContent = q.number+" / "+q.total;
+  document.getElementById("bar-fill").style.width = (q.number/q.total*100)+"%";
+  document.getElementById("q-text").textContent = q[LANG];
+  const box=document.getElementById("opts"); box.innerHTML="";
+  q.options.forEach((o,i)=>{
+    const b=document.createElement("button"); b.className="opt";
+    b.onclick=()=>selectOption(i);
+    b.innerHTML=`<span class="ic">${ICONS[o.icon]||ICONS.spark}</span><span class="opt-text">${o[LANG]}</span><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span>`;
+    box.appendChild(b);
+  });
+  // gentle encouragement from Rahi at points in the level
+  if(q.number===3) rahiSay(TXT[LANG].rahi.assessment.msg);
+}
+
+function selectOption(i){
+  const box=document.getElementById("opts");
+  const btns=[...box.children];
+  btns.forEach((b,idx)=>{
+    b.disabled=true;
+    if(idx===i) b.classList.add("selected"); else b.classList.add("dimmed");
+  });
+  setTimeout(()=>submitAnswer(i), 380);
+}
+
+async function submitAnswer(i){
+  let data;
+  try{ data = await apiPost("/answer",{id:state.id,option:i}); }
+  catch(e){ data = LocalEngine.answer(state.id,i); }
+  if(data.type==="question"){ renderQuestion(data.question); }
+  else if(data.type==="level_complete"){ renderPreview(data.preview); go("confirm"); }
+}
+
+let lastPreview=null;
+function renderPreview(preview){
+  lastPreview=preview;
+  const box=document.getElementById("preview-list"); box.innerHTML="";
+  preview.forEach((c,idx)=>{
+    box.appendChild(idx===0 ? topCard(c) : altCard(c));
+  });
+}
+
+async function answerSatisfied(sat){
+  let data;
+  try{ data = await apiPost("/confirm",{id:state.id,satisfied:sat}); }
+  catch(e){ data = LocalEngine.confirm(state.id,sat); }
+  if(data.type==="question"){ renderQuestion(data.question); go("assessment"); }
+  else if(data.type==="dashboard"){ await goDashboard(); }
+}
+
+/* ---- Dashboard ---- */
+let lastResults=null, lastHistory=[], topCategory=null;
+
+/* Fetch the full dashboard (results + history) then render it. */
+async function goDashboard(){
+  let data;
+  try{ data = await apiGet("/dashboard/"+state.id); }
+  catch(e){ data = LocalEngine.dashboard(state.id); }
+  renderDashboard(data);
+  go("dashboard");
+}
+
+function renderDashboard(data){
+  const results = (data && data.results) || [];
+  lastResults = results;
+  lastHistory = (data && data.history) || [];
+  // greeting: "Hello, <name>"
+  const name = (state.profile && state.profile.name)
+            || (data && data.profile && data.profile.name) || "";
+  document.getElementById("dash-greeting").textContent = t("dashHello") + (name ? ", "+name : "");
+  const attempts = lastHistory.length;
+  const levelReached = (data && data.level_reached) || (lastHistory.length ? lastHistory[lastHistory.length-1].level_reached : 0) || 0;
+  const topMatch = results.length ? results[0].match : 0;
+  document.getElementById("dash-stats").innerHTML = `
+    <div class="stat-chip"><div class="stat-val">${attempts}</div><div class="stat-lbl">${t("statAttempts")}</div></div>
+    <div class="stat-chip"><div class="stat-val">${levelReached||"—"}</div><div class="stat-lbl">${t("statLevel")}</div></div>
+    <div class="stat-chip"><div class="stat-val">${topMatch?topMatch+"%":"—"}</div><div class="stat-lbl">${t("statMatch")}</div></div>`;
+  if(results.length){
+    document.getElementById("dash-top").innerHTML="";
+    document.getElementById("dash-top").appendChild(topCard(results[0]));
+    const alts=document.getElementById("dash-alts"); alts.innerHTML="";
+    results.slice(1).forEach(c=>alts.appendChild(altCard(c)));
+    topCategory = results[0].category;
+    document.getElementById("dash-explore-cta").style.display = "";
+  } else {
+    document.getElementById("dash-top").innerHTML = `
+      <div class="empty-state">
+        <div class="empty-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </div>
+        <div class="empty-title">${t("emptyDashTitle")}</div>
+        <div class="empty-sub">${t("emptyDashSub")}</div>
+        <button class="btn btn-primary" style="max-width:280px;margin-top:16px" onclick="retake()">${t("startAssess")}</button>
+      </div>`;
+    document.getElementById("dash-alts").innerHTML="";
+    document.getElementById("dash-explore-cta").style.display = "none";
+  }
+  document.getElementById("share-btn").style.display = results.length ? "" : "none";
+  document.getElementById("retake-btn").textContent = results.length ? t("retake") : t("startAssess");
+  document.getElementById("saved-note").textContent =
+    t("savedUnder")+" "+(state.id||"—")+" "+t("useAnytime");
+  renderHistory(lastHistory);
+}
+
+/* Past-attempts / performance list (newest first). */
+function renderHistory(history){
+  const box=document.getElementById("dash-history"); box.innerHTML="";
+  if(!history || !history.length){
+    box.innerHTML = `<div class="hist-empty">${t("histEmpty")}</div>`; return;
+  }
+  history.slice().reverse().forEach(h=>{
+    const top = h.top_match || (h.results && h.results[0]);
+    const career = top ? top[LANG] : "—";
+    const match  = top ? top.match : "";
+    const when   = (h.timestamp||"").replace("T"," ");
+    const div=document.createElement("div"); div.className="hist-item";
+    div.innerHTML =
+      `<div><div class="h-main">${career}</div>
+       <div class="h-sub">${t("histLevel")} ${h.level_reached} ${t("histReached")} · ${when}</div></div>
+       <div class="h-match">${match}%</div>`;
+    box.appendChild(div);
+  });
+}
+
+function topCard(c){
+  const d=document.createElement("div"); d.className="top-card";
+  const skills=(c.skills[LANG]||[]).map(s=>`<span class="chip">${s}</span>`).join("");
+  d.innerHTML=`
+    <div class="match-row">
+      <div>
+        <div class="cat">${c.category_label[LANG]}</div>
+        <div class="career">${c[LANG]}</div>
+      </div>
+      <div class="match-badge">${c.match}% ${t("match")}</div>
+    </div>
+    <div class="meta"><b>${t("eduPath")}:</b> ${c.education[LANG]}</div>
+    <div class="meta"><b>${t("keySkills")}:</b></div>
+    <div class="chips">${skills}</div>`;
+  return d;
+}
+function altCard(c){
+  const d=document.createElement("div"); d.className="alt-card"; d.style.cursor="pointer";
+  d.title=t("exploreBtn");
+  d.onclick=()=>openExplore(c.category);
+  d.innerHTML=`<div><div class="cat" style="font-size:.72rem;color:var(--gold);font-weight:700;text-transform:uppercase">${c.category_label[LANG]}</div>
+    <div class="career">${c[LANG]}</div></div><div class="alt-match">${c.match}%</div>`;
+  return d;
+}
+
+function retake(){ beginAssessment(); }
+
+/* ---- Career Explorer: every career path Career Oracle knows about, browsable
+   at any time (not just the top 3 the quiz returns). ---- */
+function renderCareersScreen(){
+  const grid = document.getElementById("careers-grid"); grid.innerHTML="";
+  Object.entries(CAREER_TREE).forEach(([catKey, list])=>{
+    const car = list[0];
+    const label = CAREER_LABELS[catKey][LANG];
+    const skills = (car.skills[LANG]||[]).slice(0,3).map(s=>`<span class="chip">${s}</span>`).join("");
+    const card = document.createElement("div");
+    card.className = "career-card";
+    card.onclick = ()=>openExplore(catKey);
+    card.innerHTML = `
+      <div class="cc-top">
+        <span class="cc-ic">${ICONS[car.icon]||ICONS.spark}</span>
+        <div><div class="cc-cat">${label}</div><div class="cc-name">${car[LANG]}</div></div>
+      </div>
+      <div class="cc-edu"><b>${t("eduPath")}:</b> ${car.education[LANG]}</div>
+      <div class="cc-skills">${skills}</div>
+      <div class="cc-explore">${t("exploreBtn")}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+/* ---- Progress: every past attempt as a timeline, plus quick stats ---- */
+function renderProgressScreen(){
+  const stats = document.getElementById("progress-stats");
+  const attempts = lastHistory.length;
+  const best = attempts ? Math.max(...lastHistory.map(h=>(h.top_match&&h.top_match.match)||0)) : 0;
+  const levelsSeen = attempts ? Math.max(...lastHistory.map(h=>h.level_reached||0)) : 0;
+  stats.innerHTML = `
+    <div class="stat-chip"><div class="stat-val">${attempts}</div><div class="stat-lbl">${t("statAttempts")}</div></div>
+    <div class="stat-chip"><div class="stat-val">${levelsSeen||"—"}</div><div class="stat-lbl">${t("statLevel")}</div></div>
+    <div class="stat-chip"><div class="stat-val">${best?best+"%":"—"}</div><div class="stat-lbl">${t("statBest")}</div></div>`;
+  const box = document.getElementById("progress-timeline"); box.innerHTML="";
+  if(!attempts){
+    box.innerHTML = `<div class="tl-empty">${t("progressEmpty")}</div>`; return;
+  }
+  lastHistory.slice().reverse().forEach(h=>{
+    const top = h.top_match || (h.results && h.results[0]);
+    const career = top ? top[LANG] : "—";
+    const match = top ? top.match : "";
+    const when = (h.timestamp||"").replace("T"," ");
+    const item = document.createElement("div"); item.className="tl-item";
+    item.innerHTML = `
+      <div class="tl-dot"></div>
+      <div class="tl-card">
+        <div>
+          <div class="tl-when">${when}</div>
+          <div class="tl-career">${career}</div>
+          <div class="tl-level">${t("histLevel")} ${h.level_reached} ${t("histReached")}</div>
+        </div>
+        <div class="tl-match">${match}%</div>
+      </div>`;
+    box.appendChild(item);
+  });
+}
+
+
+/* ---- Explore: universities + scholarships for a career category ---- */
+let exploreTab="pk";
+function openExplore(category){
+  const cat = category || topCategory || "tech";
+  if(!EXPLORE[cat]) return;
+  topCategory = cat;
+  document.getElementById("explore-sub").textContent = t("exploreSub")+" ("+(LABELS_UI[cat]?LABELS_UI[cat][LANG]:cat)+")";
+  exploreTab="pk"; setExploreTab("pk");
+  renderExplore();
+  go("explore");
+}
+function setExploreTab(which){
+  exploreTab=which;
+  document.getElementById("etab-pk").classList.toggle("active", which==="pk");
+  document.getElementById("etab-abroad").classList.toggle("active", which==="abroad");
+  document.getElementById("epane-pk").style.display = which==="pk" ? "block":"none";
+  document.getElementById("epane-abroad").style.display = which==="abroad" ? "block":"none";
+}
+function uniIcon(){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 4 2 10l10 6 10-6z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>`;
+}
+function renderExplore(){
+  const cat = topCategory; if(!cat || !EXPLORE[cat]) return;
+  const data = EXPLORE[cat];
+  const pkBox=document.getElementById("explore-unis-pk"); pkBox.innerHTML="";
+  data.pk.forEach(u=>{
+    pkBox.insertAdjacentHTML("beforeend",
+      `<div class="uni-item"><span class="uni-ic">${uniIcon()}</span>
+       <div><div class="uni-name">${u.name}</div><div class="uni-place">${u.city}</div></div></div>`);
+  });
+  const abBox=document.getElementById("explore-unis-abroad"); abBox.innerHTML="";
+  data.abroad.forEach(u=>{
+    abBox.insertAdjacentHTML("beforeend",
+      `<div class="uni-item"><span class="uni-ic">${uniIcon()}</span>
+       <div><div class="uni-name">${u.name}</div><div class="uni-place">${u.country}</div></div></div>`);
+  });
+  const spBox=document.getElementById("explore-schol-pk"); spBox.innerHTML="";
+  SCHOLARSHIPS_PK.forEach(s=>{
+    spBox.insertAdjacentHTML("beforeend",
+      `<div class="schol-item"><div class="schol-name">${s.name}</div><div class="schol-note">${s.note[LANG]}</div></div>`);
+  });
+  const saBox=document.getElementById("explore-schol-abroad"); saBox.innerHTML="";
+  SCHOLARSHIPS_ABROAD.forEach(s=>{
+    saBox.insertAdjacentHTML("beforeend",
+      `<div class="schol-item"><div class="schol-name">${s.name}</div><div class="schol-note">${s.note[LANG]}</div></div>`);
+  });
+}
+
+/* ---- Share/copy a plain-text summary of the current top result ---- */
+function shareResult(){
+  const btn=document.getElementById("share-btn");
+  if(!lastResults || !lastResults.length) return;
+  const name=(state.profile && state.profile.name) || "";
+  const lines=[
+    (name? name+" — ":"")+t("dashHead")+" (Career Oracle)",
+    "", ...lastResults.map((c,i)=>`${i+1}. ${c[LANG]} — ${c.match}% ${t("match")} (${c.category_label[LANG]})`)
+  ];
+  const text=lines.join("\n");
+  const original=btn.textContent;
+  const done=()=>{ btn.textContent=t("shareCopied"); setTimeout(()=>{ btn.textContent=original; },1400); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else fallbackCopy(text,done);
+}
+
+/* ---- Settings ---- */
+function openSettings(){
+  const p=state.profile||{};
+  document.getElementById("set-id-display").textContent = state.id || "—";
+  document.getElementById("set-name").textContent=p.name||"—";
+  document.getElementById("set-age").textContent=p.age||"—";
+  document.getElementById("set-edu").textContent=p.education||"—";
+  document.getElementById("set-email").textContent=p.email||"—";
+  // clear every editable field and error line on this page
+  ["set-current","set-new","set-pw-current","set-pw-new","set-pw-confirm","set-del-pw"]
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+  ["err-set","err-pw","err-del"].forEach(id=>{
+    const el=document.getElementById(id); if(el){ el.textContent=""; el.style.color=""; }
+  });
+  go("settings");
+}
+async function doChangeId(){
+  const cur=val("set-current").trim().toUpperCase();
+  const nw=val("set-new").trim().toUpperCase();
+  const err=document.getElementById("err-set"); err.textContent="";
+  if(cur!== (state.id||"").toUpperCase()){ err.textContent=t("errIdMismatch"); return; }
+  if(!nw){ err.textContent=t("errIdEmpty"); return; }
+  let data;
+  try{ data = await apiPost("/change-id",{current_id:cur,new_id:nw}); }
+  catch(e){ data = LocalEngine.changeId(cur,nw); }
+  if(!data.ok){
+    err.textContent = data.message==="id_taken" ? t("errIdTaken")
+                    : data.message==="id_empty" ? t("errIdEmpty") : t("errIdNotFound");
+    return;
+  }
+  state.id=nw; if(state.profile) state.profile.id=nw;
+  err.style.color="var(--forest)"; err.textContent=t("idChanged");
+  setTimeout(()=>{ err.style.color=""; renderDashboard({results:lastResults, history:lastHistory}); go("dashboard"); },900);
+}
+
+/* ---- Backup: download the current user's saved data as a .json file ---- */
+function doExportBackup(){
+  if(!state.id) return;
+  let users={};
+  try{ users = JSON.parse(localStorage.getItem("careerOracle_users_v1"))||{}; }catch(e){}
+  const u = users[state.id];
+  if(!u){ alert(t("errBackupNone")); return; }
+  const blob = new Blob([JSON.stringify(u,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "career-oracle-backup-"+state.id+".json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---- Restore: read a previously downloaded backup .json and load it back
+   into this browser's storage, so a lost/wiped device doesn't mean lost data ---- */
+function doImportBackup(evt){
+  const file = evt.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    let u;
+    try{ u = JSON.parse(e.target.result); }catch(err){ u = null; }
+    if(!u || !u.id || !u.password){ alert(t("errBackupInvalid")); evt.target.value=""; return; }
+    let users={};
+    try{ users = JSON.parse(localStorage.getItem("careerOracle_users_v1"))||{}; }catch(err){}
+    users[u.id] = u;
+    try{ localStorage.setItem("careerOracle_users_v1", JSON.stringify(users)); }catch(err){}
+    evt.target.value="";
+    alert(t("backupRestored")+" "+u.id+". "+t("nowLogin"));
+    go("auth"); setAuthTab("login");
+  };
+  reader.readAsText(file);
+}
+
+/* ---- Password manager: change password (current -> new -> confirm) ---- */
+async function doChangePassword(){
+  const cur=val("set-pw-current"), nw=val("set-pw-new"), cf=val("set-pw-confirm");
+  const err=document.getElementById("err-pw"); err.style.color=""; err.textContent="";
+  if(!cur||!nw){ err.textContent=t("errFields"); return; }
+  if(nw.length<4){ err.textContent=t("errPwShort"); return; }
+  if(nw!==cf){ err.textContent=t("errPwMatch"); return; }
+  let data;
+  try{ data = await apiPost("/change-password",{id:state.id,current:cur,new:nw}); }
+  catch(e){ data = LocalEngine.changePassword(state.id,cur,nw); }
+  if(!data.ok){
+    err.textContent = data.message==="wrong_current" ? t("errWrongCurrentPw")
+                    : data.message==="weak_password" ? t("errPwShort") : t("errIdNotFound");
+    return;
+  }
+  ["set-pw-current","set-pw-new","set-pw-confirm"].forEach(id=>document.getElementById(id).value="");
+  err.style.color="var(--forest)"; err.textContent=t("pwChanged");
+}
+
+/* ---- Logout: just clears local session state, does not touch saved account data ---- */
+function doLogout(){
+  state.id=null; state.profile=null; lastResults=null; lastHistory=[];
+  document.getElementById("in-loginid").value=""; document.getElementById("in-loginpw").value="";
+  setAuthTab("login"); go("auth");
+}
+
+/* ---- Danger zone: delete account (confirm with password) ---- */
+async function doDeleteAccount(){
+  const pw=val("set-del-pw");
+  const err=document.getElementById("err-del"); err.style.color=""; err.textContent="";
+  if(!pw){ err.textContent=t("errFields"); return; }
+  let data;
+  try{ data = await apiPost("/delete-account",{id:state.id,password:pw}); }
+  catch(e){ data = LocalEngine.deleteAccount(state.id,pw); }
+  if(!data.ok){ err.textContent=t("errWrongCurrentPw"); return; }
+  err.style.color="var(--forest)"; err.textContent=t("accountDeleted");
+  // wipe local state and return to the splash screen
+  setTimeout(()=>{
+    state.id=null; state.profile=null; lastResults=null; lastHistory=[];
+    setAuthTab("signup"); go("splash");
+  },1100);
+}
+
+/* re-render whatever dynamic screen is active after a language switch */
+function reRenderDynamic(){
+  if(CURRENT==="assessment" && currentQuestion) renderQuestion(currentQuestion);
+  if(CURRENT==="confirm" && lastPreview) renderPreview(lastPreview);
+  if(CURRENT==="dashboard" && lastResults) renderDashboard({results:lastResults, history:lastHistory});
+  if(CURRENT==="explore" && topCategory){
+    document.getElementById("explore-sub").textContent = t("exploreSub")+" ("+(LABELS_UI[topCategory]?LABELS_UI[topCategory][LANG]:topCategory)+")";
+    renderExplore();
+  }
+  if(CURRENT==="careers") renderCareersScreen();
+  if(CURRENT==="progress") renderProgressScreen();
+}
+
+function val(id){ return document.getElementById(id).value; }
+function setBusy(btnId,busy){
+  const b=document.getElementById(btnId); if(!b) return;
+  if(busy){ b.dataset.label=b.textContent; b.textContent="…"; b.disabled=true; b.style.opacity=".7"; }
+  else{ if(b.dataset.label) b.textContent=b.dataset.label; b.disabled=false; b.style.opacity=""; }
+}
+
+/* small inline icon set for option cards */
+const ICONS={
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4 12H1M23 12h-3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>',
+  puzzle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h4a2 2 0 104 0h4v4a2 2 0 100 4v4H4z"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7-4.5-9.5-9C.5 8 3 4 6.5 4 9 4 11 6 12 7c1-1 3-3 5.5-3C21 4 23.5 8 21.5 12 19 16.5 12 21 12 21z"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22V4a1 1 0 011-1h11l-2 4 2 4H5"/></svg>',
+  atom:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(120 12 12)"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h9a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-1a3 3 0 00-3 3v13a2 2 0 012-2h2z"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>',
+  people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0M16 6a3 3 0 010 6M21 20a6 6 0 00-4-5.6"/></svg>',
+  code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>',
+  layout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H8l-5 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 01-12 0zM6 4H3v2a3 3 0 003 3M18 4h3v2a3 3 0 01-3 3"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>',
+  hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11V6a1.5 1.5 0 013 0v5M10 11V4.5a1.5 1.5 0 013 0V11M13 11V6a1.5 1.5 0 013 0v6a6 6 0 01-6 6H9l-4-4"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  ear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 4-3 5-3 8a3 3 0 01-6 0"/></svg>',
+  steps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4v-4h4v-4h4V8h4"/></svg>',
+  wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 7a4 4 0 01-5 5l-6 6 2 2 6-6a4 4 0 015-5l-2 2-2-2z"/></svg>'
+};
+
+/* =====================================================================
+   OFFLINE PREVIEW FALLBACK — a compact mirror of dsa_engine.py so the UI
+   runs without the Flask server. The REAL, authoritative logic lives in
+   dsa_engine.py; this only exists for quick demos. Data is kept in memory.
+   ===================================================================== */
+  /* ---- EXPLORE: real, well-known universities + scholarship programmes per field.
+     Kept factual/stable (institution names, not year-specific figures) so it doesn't
+     go stale. Pakistani general-purpose scholarships (HEC/PEEF/Ehsaas) repeat across
+     fields since they fund almost any discipline; field-specific bodies are added
+     where they exist (ICAP for commerce, PMDC-affiliated route for medicine, etc). */
+const LABELS_UI={tech:{en:"Technology",ur:"ٹیکنالوجی"},science:{en:"Science & Research",ur:"سائنس و تحقیق"},medical:{en:"Medicine",ur:"طب"},business:{en:"Business",ur:"کاروبار"},commerce:{en:"Commerce & Accounting",ur:"کامرس و اکاؤنٹنگ"},creative:{en:"Creative & Design",ur:"تخلیق و ڈیزائن"},textile:{en:"Textile & Fashion Design",ur:"ٹیکسٹائل و فیشن ڈیزائن"},social:{en:"People & Society",ur:"لوگ و معاشرہ"}};
+const EXPLORE = {
+    tech:{
+      pk:[{name:"NUST — School of Electrical Engineering & CS",city:"Islamabad"},{name:"FAST-NUCES",city:"Karachi / Lahore / Islamabad"},{name:"LUMS — SBASSE",city:"Lahore"},{name:"Information Technology University (ITU)",city:"Lahore"},{name:"University of Karachi — Dept. of CS",city:"Karachi"}],
+      abroad:[{name:"Georgia Institute of Technology",country:"USA"},{name:"University of Waterloo",country:"Canada"},{name:"Imperial College London",country:"UK"},{name:"Technical University of Munich",country:"Germany"}]
+    },
+    science:{
+      pk:[{name:"Quaid-i-Azam University",city:"Islamabad"},{name:"LUMS — SBASSE",city:"Lahore"},{name:"GC University",city:"Lahore"},{name:"COMSATS University",city:"Islamabad"},{name:"University of Karachi",city:"Karachi"}],
+      abroad:[{name:"University of Cambridge",country:"UK"},{name:"ETH Zurich",country:"Switzerland"},{name:"Max Planck-affiliated universities",country:"Germany"},{name:"University of Toronto",country:"Canada"}]
+    },
+    medical:{
+      pk:[{name:"Aga Khan University (AKU)",city:"Karachi"},{name:"King Edward Medical University (KEMU)",city:"Lahore"},{name:"Dow University of Health Sciences (DUHS)",city:"Karachi"},{name:"Khyber Medical University",city:"Peshawar"},{name:"Rawalpindi Medical University",city:"Rawalpindi"}],
+      abroad:[{name:"University of Edinburgh Medical School",country:"UK"},{name:"University of Melbourne",country:"Australia"},{name:"Trinity College Dublin",country:"Ireland"},{name:"Various MBBS programmes",country:"China (via CSC)"}]
+    },
+    business:{
+      pk:[{name:"LUMS — Suleman Dawood School of Business",city:"Lahore"},{name:"IBA Karachi",city:"Karachi"},{name:"NUST Business School",city:"Islamabad"},{name:"Lahore School of Economics",city:"Lahore"}],
+      abroad:[{name:"London Business School",country:"UK"},{name:"INSEAD",country:"France / Singapore"},{name:"University of Pennsylvania — Wharton",country:"USA"},{name:"University of Toronto — Rotman",country:"Canada"}]
+    },
+    commerce:{
+      pk:[{name:"ICAP — CA Programme",city:"Karachi / Lahore / Islamabad"},{name:"IBA Karachi — B.Com/BBA",city:"Karachi"},{name:"Hailey College of Commerce, Punjab University",city:"Lahore"},{name:"NUST Business School",city:"Islamabad"}],
+      abroad:[{name:"ACCA (Association of Chartered Certified Accountants)",country:"UK — study from Pakistan"},{name:"ICAEW — ACA",country:"UK"},{name:"University of Melbourne — Commerce",country:"Australia"}]
+    },
+    creative:{
+      pk:[{name:"National College of Arts (NCA)",city:"Lahore"},{name:"Indus Valley School of Art & Architecture",city:"Karachi"},{name:"Beaconhouse National University (BNU)",city:"Lahore"}],
+      abroad:[{name:"Royal College of Art",country:"UK"},{name:"Parsons School of Design",country:"USA"},{name:"Politecnico di Milano — Design",country:"Italy"}]
+    },
+    textile:{
+      pk:[{name:"Pakistan Institute of Fashion & Design (PIFD)",city:"Lahore"},{name:"National Textile University (NTU)",city:"Faisalabad"},{name:"Textile Institute of Pakistan (TIP)",city:"Karachi"}],
+      abroad:[{name:"London College of Fashion (UAL)",country:"UK"},{name:"Istituto Marangoni",country:"Italy"},{name:"Politecnico di Milano — Textile",country:"Italy"}]
+    },
+    social:{
+      pk:[{name:"AKU — Institute for Educational Development",city:"Karachi"},{name:"University of Education (UE)",city:"Lahore"},{name:"Allama Iqbal Open University (AIOU)",city:"Islamabad"}],
+      abroad:[{name:"UCL Institute of Education",country:"UK"},{name:"Harvard Graduate School of Education",country:"USA"},{name:"University of Melbourne — Education",country:"Australia"}]
+    }
+  };
+const SCHOLARSHIPS_PK = [
+    {name:"HEC Need-Based Undergraduate Scholarship (UGSP)",note:{en:"Full tuition + monthly stipend at HEC-recognised public universities.",ur:"سرکاری جامعات میں مکمل فیس اور ماہانہ وظیفہ۔"}},
+    {name:"Ehsaas Undergraduate Scholarship",note:{en:"Large need-based programme covering public-sector students nationwide.",ur:"ملک بھر کے سرکاری طلبہ کے لیے وسیع پیمانے کا امدادی پروگرام۔"}},
+    {name:"PEEF (Punjab Educational Endowment Fund)",note:{en:"Need-based support for students domiciled in Punjab.",ur:"پنجاب کے مستحق طلبہ کے لیے مالی معاونت۔"}},
+    {name:"Benazir Undergraduate Scholarship",note:{en:"Aimed at underprivileged groups across Pakistan.",ur:"پسماندہ طبقات کے لیے مخصوص وظیفہ۔"}},
+    {name:"HEC Indigenous PhD Fellowship",note:{en:"For MS-leading-to-PhD and PhD research students.",ur:"ایم ایس/پی ایچ ڈی محققین کے لیے۔"}}
+  ];
+const SCHOLARSHIPS_ABROAD = [
+    {name:"Fulbright Program (USA)",note:{en:"Fully-funded Master's/PhD in the US, via USEFP Islamabad.",ur:"امریکہ میں مکمل فنڈڈ ماسٹرز/پی ایچ ڈی، یو ایس ای ایف پی کے ذریعے۔"}},
+    {name:"Chevening Scholarship (UK)",note:{en:"Fully-funded 1-year UK Master's; needs 2+ years' work experience.",ur:"برطانیہ میں ایک سالہ فنڈڈ ماسٹرز؛ 2 سال کا تجربہ درکار۔"}},
+    {name:"DAAD Scholarship (Germany)",note:{en:"Tuition + stipend for Master's/PhD in Germany, all fields.",ur:"جرمنی میں ماسٹرز/پی ایچ ڈی کے لیے فیس اور وظیفہ۔"}},
+    {name:"Commonwealth Scholarship (UK)",note:{en:"Fully-funded postgraduate study, development-relevant fields.",ur:"ترقیاتی شعبوں میں مکمل فنڈڈ اعلیٰ تعلیم۔"}},
+    {name:"Chinese Government Scholarship (CSC)",note:{en:"Wide range of fields including MBBS/engineering, high acceptance rate.",ur:"طب و انجینئرنگ سمیت وسیع شعبے، زیادہ قبولیت کی شرح۔"}}
+  ];
+  const Q={
+    1:[
+      {level:1,number:1,total:6,en:"When you have free time, what pulls you in more?",ur:"جب آپ کے پاس فارغ وقت ہو تو آپ کی توجہ کس طرف زیادہ جاتی ہے؟",options:[{en:"Figuring out how something works",ur:"یہ سمجھنا کہ کوئی چیز کیسے کام کرتی ہے",icon:"gear",w:{tech:2,science:1}},{en:"Making or imagining something new",ur:"کوئی نئی چیز بنانا یا سوچنا",icon:"spark",w:{creative:2,business:1}}]},
+      {level:1,number:2,total:6,en:"Which kind of problem feels the most fun to solve?",ur:"کس قسم کا مسئلہ حل کرنا آپ کو سب سے دلچسپ لگتا ہے؟",options:[{en:"A tricky puzzle with a clear right answer",ur:"ایک پیچیدہ پہیلی جس کا واضح درست جواب ہو",icon:"puzzle",w:{tech:2,science:1}},{en:"A situation where a person needs help",ur:"ایسی صورتحال جہاں کسی شخص کو مدد درکار ہو",icon:"heart",w:{social:2,science:1,medical:1}}]},
+      {level:1,number:3,total:6,en:"What kind of task makes time disappear for you?",ur:"کس قسم کا کام کرتے ہوئے آپ کو وقت کا احساس نہیں رہتا؟",options:[{en:"Building, drawing, or designing",ur:"کچھ بنانا، خاکہ کھینچنا یا ڈیزائن کرنا",icon:"pen",w:{creative:2,textile:1}},{en:"Organising, planning, or leading",ur:"ترتیب دینا، منصوبہ بنانا یا قیادت کرنا",icon:"flag",w:{business:2,commerce:1}}]},
+      {level:1,number:4,total:6,en:"At school, which subject felt most natural?",ur:"اسکول میں کون سا مضمون آپ کو سب سے آسان لگتا تھا؟",options:[{en:"Maths and science",ur:"ریاضی اور سائنس",icon:"atom",w:{science:2,tech:1}},{en:"Languages, arts, or social studies",ur:"زبانیں، فنون یا معاشرت",icon:"book",w:{social:2,creative:1}}]},
+      {level:1,number:5,total:6,en:"How do you prefer to work?",ur:"آپ کام کرنا کیسے پسند کرتے ہیں؟",options:[{en:"Quietly and deeply on my own",ur:"خاموشی سے اور تنہا گہرائی میں",icon:"moon",w:{tech:1,science:2}},{en:"With people, talking and sharing",ur:"لوگوں کے ساتھ، بات چیت اور اشتراک میں",icon:"people",w:{social:1,business:2}}]},
+      {level:1,number:6,total:6,en:"Which of these sounds more satisfying?",ur:"ان میں سے کون سا کام آپ کو زیادہ اطمینان دیتا ہے؟",options:[{en:"Sketching fabric patterns and outfit ideas",ur:"کپڑے کے نمونے اور لباس کے ڈیزائن بنانا",icon:"pen",w:{textile:2,creative:1}},{en:"Keeping accounts and budgets neatly organised",ur:"حساب کتاب اور بجٹ کو ترتیب میں رکھنا",icon:"list",w:{commerce:2,business:1}}]}
+    ],
+    2:[
+      {level:2,number:1,total:6,en:"You get a whole free day for a project. You would rather:",ur:"آپ کو ایک پورا فارغ دن کسی پروجیکٹ کے لیے ملے۔ آپ کیا کریں گے؟",options:[{en:"Write code or run an experiment",ur:"کوڈ لکھنا یا کوئی تجربہ کرنا",icon:"code",w:{tech:3,science:1}},{en:"Design a poster or plan an event",ur:"پوسٹر ڈیزائن کرنا یا کوئی تقریب منصوبہ بنانا",icon:"layout",w:{creative:3,textile:1,business:1}}]},
+      {level:2,number:2,total:6,en:"Which compliment would mean the most to you?",ur:"کون سی تعریف آپ کے لیے سب سے قیمتی ہوگی؟",options:[{en:"\"You explained that so clearly.\"",ur:"\"آپ نے یہ بہت واضح طور پر سمجھایا۔\"",icon:"chat",w:{social:3,creative:1}},{en:"\"You solved what no one else could.\"",ur:"\"آپ نے وہ حل کیا جو کوئی اور نہ کر سکا۔\"",icon:"trophy",w:{tech:2,science:2}}]},
+      {level:2,number:3,total:6,en:"Money aside, a good day at work feels like:",ur:"پیسے کو ایک طرف رکھیں، کام کا اچھا دن آپ کے لیے کیسا ہوتا ہے؟",options:[{en:"I improved someone's life today",ur:"آج میں نے کسی کی زندگی بہتر بنائی",icon:"heart",w:{social:2,medical:2}},{en:"I built or grew something real",ur:"میں نے کوئی حقیقی چیز بنائی یا بڑھائی",icon:"chart",w:{business:2,commerce:1,tech:1,creative:1}}]},
+      {level:2,number:4,total:6,en:"When learning something new, you like it to be:",ur:"کچھ نیا سیکھتے وقت آپ کو کیسا پسند ہے؟",options:[{en:"Hands-on and visual",ur:"عملی اور بصری",icon:"hand",w:{creative:2,textile:1,tech:1}},{en:"Structured with clear rules",ur:"منظم اور واضح اصولوں کے ساتھ",icon:"list",w:{business:1,commerce:2,science:1}}]},
+      {level:2,number:5,total:6,en:"A friend is stuck on a problem. You naturally:",ur:"ایک دوست کسی مسئلے میں پھنسا ہے۔ آپ فطری طور پر:",options:[{en:"Sit and listen until they feel better",ur:"بیٹھ کر سنتے ہیں یہاں تک کہ وہ بہتر محسوس کریں",icon:"ear",w:{social:3}},{en:"Map out steps to fix it",ur:"اسے حل کرنے کے مراحل ترتیب دیتے ہیں",icon:"steps",w:{tech:2,business:1}}]},
+      {level:2,number:6,total:6,en:"Which topic would you enjoy studying more deeply?",ur:"آپ کون سا موضوع زیادہ گہرائی سے پڑھنا پسند کریں گے؟",options:[{en:"How illnesses are diagnosed and treated",ur:"بیماریوں کی تشخیص اور علاج کیسے ہوتا ہے",icon:"atom",w:{medical:3,science:1}},{en:"How businesses manage tax and financial reports",ur:"کاروبار ٹیکس اور مالی رپورٹس کیسے سنبھالتے ہیں",icon:"chart",w:{commerce:3,business:1}}]}
+    ],
+    3:[
+      {level:3,number:1,total:6,en:"Your team is behind on a big deadline. The role you take:",ur:"آپ کی ٹیم ایک بڑی ڈیڈ لائن میں پیچھے ہے۔ آپ کون سا کردار لیتے ہیں؟",options:[{en:"Dig into the hardest technical part myself",ur:"سب سے مشکل تکنیکی حصہ خود سنبھالتا ہوں",icon:"wrench",w:{tech:3,science:1}},{en:"Rally everyone and divide the work",ur:"سب کو متحرک کر کے کام تقسیم کرتا ہوں",icon:"flag",w:{business:3,social:1}}]},
+      {level:3,number:2,total:6,en:"You can master ONE of these deeply. You pick:",ur:"آپ ان میں سے صرف ایک میں مہارت حاصل کر سکتے ہیں۔ آپ کیا چنیں گے؟",options:[{en:"How the human body and disease work",ur:"انسانی جسم اور بیماری کیسے کام کرتے ہیں",icon:"atom",w:{medical:3,science:1}},{en:"How to tell a story that moves people",ur:"ایسی کہانی کہنا جو لوگوں کو متاثر کرے",icon:"pen",w:{creative:3,social:1}}]},
+      {level:3,number:3,total:6,en:"Ten years from now, you would be proudest of:",ur:"دس سال بعد آپ کو کس بات پر سب سے زیادہ فخر ہوگا؟",options:[{en:"A product or system thousands rely on",ur:"ایک پروڈکٹ یا نظام جس پر ہزاروں لوگ انحصار کریں",icon:"code",w:{tech:3,business:1}},{en:"People I taught, healed, or guided",ur:"وہ لوگ جنہیں میں نے پڑھایا، شفا دی یا رہنمائی کی",icon:"people",w:{social:2,medical:2}}]},
+      {level:3,number:4,total:6,en:"Given a blank canvas and a budget, you would:",ur:"ایک خالی کینوس اور بجٹ دیا جائے تو آپ:",options:[{en:"Design a space or a beautiful thing",ur:"کوئی جگہ یا خوبصورت چیز ڈیزائن کریں",icon:"layout",w:{creative:3,textile:1}},{en:"Start a venture and grow it",ur:"کوئی کاروبار شروع کر کے بڑھائیں",icon:"chart",w:{business:3,commerce:1}}]},
+      {level:3,number:5,total:6,en:"The kind of recognition you would value most:",ur:"کس قسم کی پہچان آپ کے لیے سب سے قیمتی ہوگی؟",options:[{en:"Respected as an expert who knows the deep truth",ur:"ایک ماہر کے طور پر جو گہری حقیقت جانتا ہو",icon:"atom",w:{science:2,tech:2}},{en:"Loved as someone who truly helped others",ur:"ایسے شخص کے طور پر جس نے واقعی دوسروں کی مدد کی",icon:"heart",w:{social:3}}]},
+      {level:3,number:6,total:6,en:"Imagine your ideal career outcome. Which feels right?",ur:"اپنے مثالی کیریئر کا تصور کریں۔ کون سا زیادہ درست لگتا ہے؟",options:[{en:"Running my own clothing or fashion label",ur:"اپنا کپڑوں یا فیشن کا برانڈ چلانا",icon:"spark",w:{textile:3,business:1}},{en:"Treating patients and saving lives",ur:"مریضوں کا علاج کرنا اور جانیں بچانا",icon:"heart",w:{medical:3,social:1}}]}
+    ]
+  };
+
+const CAREER_TREE={
+    tech:[{id:"software_engineer",en:"Software Engineer",ur:"سافٹ ویئر انجینئر",education:{en:"BS Computer Science / Software Engineering",ur:"بی ایس کمپیوٹر سائنس / سافٹ ویئر انجینئرنگ"},skills:{en:["Problem solving","Programming","Logical thinking"],ur:["مسئلہ حل کرنا","پروگرامنگ","منطقی سوچ"]},icon:"code"}],
+    science:[{id:"researcher",en:"Research Scientist",ur:"ریسرچ سائنسدان",education:{en:"BS Science + MS/PhD in a specialised field",ur:"بی ایس سائنس + ایم ایس/پی ایچ ڈی متعلقہ شعبے میں"},skills:{en:["Curiosity","Analytical thinking","Patience with experiments"],ur:["تجسس","تجزیاتی سوچ","تجربات میں صبر"]},icon:"atom"}],
+    medical:[{id:"doctor",en:"Doctor",ur:"ڈاکٹر",education:{en:"MBBS + specialisation",ur:"ایم بی بی ایس + تخصص"},skills:{en:["Care for people","Attention to detail","Resilience"],ur:["لوگوں کی دیکھ بھال","باریک بینی","استقامت"]},icon:"heart"}],
+    business:[{id:"entrepreneur",en:"Entrepreneur",ur:"کاروباری",education:{en:"BBA / self-taught + real ventures",ur:"بی بی اے / خود سیکھنا + حقیقی کاروبار"},skills:{en:["Risk taking","Leadership","Seeing opportunity"],ur:["خطرہ مول لینا","قیادت","مواقع دیکھنا"]},icon:"flag"}],
+    commerce:[{id:"chartered_accountant",en:"Chartered Accountant (CA)",ur:"چارٹرڈ اکاؤنٹنٹ (سی اے)",education:{en:"ICAP CA / B.Com + ACCA",ur:"آئی سی اے پی سی اے / بی کام + اے سی سی اے"},skills:{en:["Numbers & accuracy","Structured thinking","Discipline"],ur:["اعداد و شمار میں مہارت","منظم سوچ","نظم و ضبط"]},icon:"list"}],
+    creative:[{id:"designer",en:"Graphic / UX Designer",ur:"گرافک / یو ایکس ڈیزائنر",education:{en:"BFA Design / self-taught portfolio",ur:"بی ایف اے ڈیزائن / خود ساختہ پورٹ فولیو"},skills:{en:["Visual sense","Empathy","Creativity"],ur:["بصری حس","ہمدردی","تخلیقی صلاحیت"]},icon:"layout"}],
+    textile:[{id:"textile_designer",en:"Textile / Fashion Designer",ur:"ٹیکسٹائل / فیشن ڈیزائنر",education:{en:"BS Textile Design / Fashion Design",ur:"بی ایس ٹیکسٹائل ڈیزائن / فیشن ڈیزائن"},skills:{en:["Fabric & colour sense","Creativity","Attention to detail"],ur:["کپڑے اور رنگ کی سمجھ","تخلیقی صلاحیت","باریک بینی"]},icon:"spark"}],
+    social:[{id:"teacher",en:"Teacher / Educator",ur:"استاد / معلم",education:{en:"Bachelor's + B.Ed",ur:"بیچلرز + بی ایڈ"},skills:{en:["Communication","Patience","Empathy"],ur:["ابلاغ","صبر","ہمدردی"]},icon:"people"}]
+  };
+  const CAREER_LABELS={tech:{en:"Technology",ur:"ٹیکنالوجی"},science:{en:"Science & Research",ur:"سائنس و تحقیق"},medical:{en:"Medicine",ur:"طب"},business:{en:"Business",ur:"کاروبار"},commerce:{en:"Commerce & Accounting",ur:"کامرس و اکاؤنٹنگ"},creative:{en:"Creative & Design",ur:"تخلیق و ڈیزائن"},textile:{en:"Textile & Fashion Design",ur:"ٹیکسٹائل و فیشن ڈیزائن"},social:{en:"People & Society",ur:"لوگ و معاشرہ"}};
+
+const LocalEngine = (()=>{
+
+
+  const STORE_KEY="careerOracle_users_v1";
+  let users={}; const sessions={};
+  try{ users = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }catch(e){ users = {}; }
+  function persist(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(users)); }catch(e){} }
+  const rid=()=>{let s="";const h="0123456789ABCDEF";for(let i=0;i<8;i++)s+=h[Math.floor(Math.random()*16)];return s;};
+  function results(scores){
+    const max=Math.max(...Object.values(scores),1);
+    const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+    const out=[]; const used=new Set();
+    for(const [cat,sc] of ranked){ if(out.length>=3)break;
+      let m=Math.round(60+40*(sc/max)); m=Math.max(40,Math.min(99,m));
+      const car=TREE[cat][0]; if(used.has(car.id))continue; used.add(car.id);
+      out.push({career_id:car.id,en:car.en,ur:car.ur,category:cat,category_label:LABELS[cat],education:car.education,skills:car.skills,match:m});
+    }
+    return out;
+  }
+  const TREE=CAREER_TREE, LABELS=CAREER_LABELS;
+
+const now=()=>new Date().toISOString().slice(0,16).replace("T"," ");
+  function saveHistory(id,r,lvl){ const u=users[id]; if(!u)return; u.results=r; u.level_reached=lvl;
+    (u.results_history=u.results_history||[]).push({timestamp:now(),level_reached:lvl,top_match:r[0]||null,results:r}); persist(); }
+  return {
+    signup:(n,a,e,ed,pw)=>{const id=rid();users[id]={id,name:n,age:a,email:e,education:ed,password:pw,results:null,results_history:[]};persist();return{id};},
+    login:(id,pw)=>{const u=users[id];if(!u||u.password!==pw)return{error:"login_failed"};
+      return{id:u.id,name:u.name,age:u.age,email:u.email,education:u.education,has_results:u.results!=null,results:u.results,history:u.results_history||[]};},
+    dashboard:(id)=>{const u=users[id]||{};return{type:"dashboard",profile:{name:u.name},results:u.results||[],history:u.results_history||[],level_reached:u.level_reached||0,has_results:u.results!=null};},
+    start:(id)=>{sessions[id]={level:1,index:0,scores:{tech:0,science:0,medical:0,business:0,commerce:0,creative:0,textile:0,social:0}};return{type:"question",question:Q[1][0]};},
+    answer:(id,i)=>{const s=sessions[id];const q=Q[s.level][s.index];const w=q.options[i].w;for(const k in w)s.scores[k]+=w[k];s.index++;
+      if(s.index<Q[s.level].length)return{type:"question",question:Q[s.level][s.index]};
+      return{type:"level_complete",level:s.level,is_final:s.level>=3,preview:results(s.scores)};},
+    confirm:(id,sat)=>{const s=sessions[id];const fin=s.level>=3;
+      if(sat||fin){const r=results(s.scores);saveHistory(id,r,s.level);return{type:"dashboard",results:r,level_reached:s.level};}
+      s.level++;s.index=0;return{type:"question",question:Q[s.level][0]};},
+    changePassword:(id,cur,nw)=>{const u=users[id];if(!u)return{ok:false,message:"id_not_found"};if(u.password!==cur)return{ok:false,message:"wrong_current"};if(!nw||nw.length<4)return{ok:false,message:"weak_password"};u.password=nw;persist();return{ok:true,message:"ok"};},
+    deleteAccount:(id,pw)=>{const u=users[id];if(!u)return{ok:false,message:"id_not_found"};if(u.password!==pw)return{ok:false,message:"wrong_password"};delete users[id];delete sessions[id];persist();return{ok:true,message:"ok"};},
+    changeId:(cur,nw)=>{if(!users[cur])return{ok:false,message:"id_not_found"};if(!nw)return{ok:false,message:"id_empty"};if(users[nw]&&nw!==cur)return{ok:false,message:"id_taken"};users[nw]={...users[cur],id:nw};delete users[cur];if(sessions[cur]){sessions[nw]=sessions[cur];delete sessions[cur];}persist();return{ok:true,message:"ok"};}
+  };
+})();
+
+/* ---- boot ---- */
+initTheme();
+applyLang();
+updateRahi();
+</script>
+</body>
+</html>
